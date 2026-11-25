@@ -45,6 +45,7 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\Response\Response500;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\GedbasID;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\GedbasMcp as GedbasMcpSchema;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\GedbasPersonProperties;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\UID;
 use Jefferson49\Webtrees\Module\WebtreesApi\WebtreesApi;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
@@ -82,10 +83,10 @@ class PersonData implements GedbasMcpToolRequestHandlerInterface
             new OA\Parameter(
                 name: 'uid',
                 in: 'query',
-                description: 'The Unique Identifier (UID) of a person.',
+                description: UID::DESCRIPTION,
                 required: false,
                 schema: new OA\Schema(
-                    type: 'string',
+                    ref: UID::class,
                 ),
             ),
         ],
@@ -276,6 +277,11 @@ class PersonData implements GedbasMcpToolRequestHandlerInterface
                 ref: Response403::class,
             ),
             new OA\Response(
+                response: '404',
+                description: 'Not found: The requested resource could not be found.',
+                ref: Response404::class,
+            ),
+            new OA\Response(
                 response: '406',
                 description: 'Not acceptable',
                 ref: Response406::class,
@@ -358,6 +364,8 @@ class PersonData implements GedbasMcpToolRequestHandlerInterface
      * @param ServerRequestInterface $request
      *
      * @return ResponseInterface
+     *
+     * @throws Exception  If the GEDBAS request fails for unknown reasons or returns an unexpected status code.
      */
     private function personData(ServerRequestInterface $request): ResponseInterface {
 
@@ -374,37 +382,75 @@ class PersonData implements GedbasMcpToolRequestHandlerInterface
             return api_response('Invalid {id} parameter', StatusCodeInterface::STATUS_BAD_REQUEST);
         }
 
+        // Validate uid
+        if ($uid !== '' && !preg_match('/^' . UID::PATTERN . '$/', $uid)) {
+            return api_response('Invalid {uid} parameter', StatusCodeInterface::STATUS_BAD_REQUEST);
+        }
+
         // Execute request
         $client = new Client();
 
+        // Request by UID
         if ($uid !== '') {
             $url = 'https://gedbas.de/uid/{uid}';
             $url = str_replace('{uid}', $uid, $url);
+
+            try {
+                $response = $client->get($url, [
+                    'timeout' => 30,
+                    'http_errors' => false,
+                ]);
+
+                if ($response->getStatusCode() === StatusCodeInterface::STATUS_OK) {
+                    $content = $response->getBody()->getContents();
+                    $data = $this->parsePersonData($content);
+
+                    return api_response($data, StatusCodeInterface::STATUS_OK);
+                }
+                elseif ($response->getStatusCode() === StatusCodeInterface::STATUS_NOT_FOUND) {
+                        return api_response("No person data found for the provided {uid}.", StatusCodeInterface::STATUS_NOT_FOUND);
+                }
+                else {
+                    throw new Exception('GEDBAS request failed with status code ' . $response->getStatusCode());
+                }
+            }
+            catch (GuzzleException $e) {
+                throw new Exception('GEDBAS request failed: ' . $e->getMessage());
+            }
         }
+        // Request by ID
         else {
             $url = 'https://gedbas.genealogy.net/person/show/{id}';
             $url = str_replace('{id}', $id, $url);
-        }
 
-        try {
-            $response = $client->get($url, [
-                'timeout' => 30,
-            ]);
+            try {
+                $response = $client->get($url, [
+                    'timeout' => 30,
+                ]);
 
-            if ($response->getStatusCode() === StatusCodeInterface::STATUS_OK) {
-                $content = $response->getBody()->getContents();
+                if ($response->getStatusCode() === StatusCodeInterface::STATUS_OK) {
+                    $content = $response->getBody()->getContents();
+                    $data = $this->parsePersonData($content);
+
+                    foreach ($data as $key => $value) {
+                        if(!empty($value)) {
+                            return api_response($data, StatusCodeInterface::STATUS_OK);
+                        }
+                    }
+
+                    // If all data is empty, return a not found response
+                    return api_response("No person data found for the provided {id}.", StatusCodeInterface::STATUS_NOT_FOUND);
+                }
+                else {
+                    throw new Exception('GEDBAS request failed with status code ' . $response->getStatusCode());
+                }
             }
-            else {
-                throw new Exception('GEDBAS request failed with status code ' . $response->getStatusCode());
+            catch (GuzzleException $e) {
+                throw new Exception('GEDBAS request failed: ' . $e->getMessage());
             }
         }
-        catch (GuzzleException $e) {
-            throw new Exception('GEDBAS request failed: ' . $e->getMessage());
-        }
 
-        $data = $this->parsePersonData($content);
-
-        return api_response($data, StatusCodeInterface::STATUS_OK);
+        throw new Exception('GEDBAS request failed for unknown reasons.');
     }
 
 	/**
