@@ -241,25 +241,6 @@ class ConvertGedcom implements RequestHandlerInterface
         $gedcom_filter2     = Validator::queryParams($request)->string('gedcom_filter2', '');
         $gedcom_filter3     = Validator::queryParams($request)->string('gedcom_filter3', '');
 
-        //Check availability of Extended Import/Export module
-        try {
-            /** @var DownloadGedcomWithURL $download_gedcom_with_url To avoid IDE warnings */
-            $download_gedcom_with_url = Functions::getFromContainer(DownloadGedcomWithURL::class);
-        }
-        catch (Exception $ex) {
-            return api_response(
-                'Cannot convert GEDCOM, because the required custom module "Extended Import/Export" is not available.',
-                StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR
-            );
-        }
-
-        if (version_compare($download_gedcom_with_url->customModuleVersion(), WebtreesApi::REQUIRED_IMPORT_EXPORT_VERSION, "<")) {
-            return api_response(
-                'Cannot convert GEDCOM, because the custom module version of "Extended Import/Export" does not support webtrees-API. Please upgrade the module to a version ' . WebtreesApi::REQUIRED_IMPORT_EXPORT_VERSION . ' or higher.',
-                StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR
-            );
-        }
-
         // Validate filename
         $filename_validation_response = QueryParamValidator::validateFileName($filename);
         if ($filename_validation_response->getStatusCode() !== StatusCodeInterface::STATUS_OK) {
@@ -298,7 +279,7 @@ class ConvertGedcom implements RequestHandlerInterface
             }
         }
 
-        // Export tree by calling Extended Import/Export custom module
+        // Convert GEDCOM tree by calling Extended Import/Export custom module
         $data = [
             'called_from'        => DownloadGedcomWithURL::CALLED_FROM_WEBTREES_API,
             'action'             => DownloadGedcomWithURL::ACTION_CONVERT,
@@ -316,6 +297,9 @@ class ConvertGedcom implements RequestHandlerInterface
         $request = (new ServerRequest(method: 'POST', uri: ''))
             ->withAttribute('base_url', $base_url)
             ->withParsedBody($data);
+
+        /** @var DownloadGedcomWithURL $download_gedcom_with_url To avoid IDE warnings */
+        $download_gedcom_with_url = Functions::getFromContainer(DownloadGedcomWithURL::class);
 
         $response = $download_gedcom_with_url->handle($request);
 

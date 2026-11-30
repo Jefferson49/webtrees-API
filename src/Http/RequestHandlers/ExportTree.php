@@ -288,32 +288,13 @@ class ExportTree implements RequestHandlerInterface
         $GEDBAS_title          = Validator::parsedBody($request)->string('GEDBAS_title', '');
         $GEDBAS_description    = Validator::parsedBody($request)->string('GEDBAS_description', '');
 
-        //Check availability of Extended Import/Export module
-        try {
-            /** @var DownloadGedcomWithURL $download_gedcom_with_url To avoid IDE warnings */
-            $download_gedcom_with_url = Functions::getFromContainer(DownloadGedcomWithURL::class);
-        }
-        catch (Exception $ex) {
-            return api_response(
-                'Cannot export tree, because the required custom module "Extended Import/Export" is not available.',
-                StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR,
-            );
-        }
-
-        if (version_compare($download_gedcom_with_url->customModuleVersion(), WebtreesApi::REQUIRED_IMPORT_EXPORT_VERSION, "<")) {
-            return api_response(
-                'Cannot export tree, because the custom module version of "Extended Import/Export" does not support webtrees-API. Please upgrade the module to a version ' . WebtreesApi::REQUIRED_IMPORT_EXPORT_VERSION . ' or higher.',
-                StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR
-            );
-        }
-
         // Validate tree
         $tree_validation_response = QueryParamValidator::validateTreeName($this->tree_service, $tree_name);
         if ($tree_validation_response->getStatusCode() !== StatusCodeInterface::STATUS_OK) {
             return $tree_validation_response;
         }
 
-        $tree = $this->tree_service->all()[$tree_name];
+        $tree = $this->tree_service->all()->get($tree_name);
 
         // Validate filename
         if ($filename !== '') {
@@ -391,6 +372,9 @@ class ExportTree implements RequestHandlerInterface
         $request = (new ServerRequest(method: 'POST', uri: ''))
             ->withAttribute('base_url', $base_url)
             ->withParsedBody($data);
+
+        /** @var DownloadGedcomWithURL $download_gedcom_with_url To avoid IDE warnings */
+        $download_gedcom_with_url = Functions::getFromContainer(DownloadGedcomWithURL::class);
 
         $response = $download_gedcom_with_url->handle($request);
 
