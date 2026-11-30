@@ -37,6 +37,7 @@ use Fisharebest\Webtrees\Gedcom;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Tree;
+use Fisharebest\Webtrees\Webtrees;
 use Jefferson49\Webtrees\Module\ExtendedImportExport\DownloadGedcomWithURL;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Parameter\GedcomFormat;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\ExportAction;
@@ -45,7 +46,6 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\ImportEncoding;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\FileFormat;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\LineEndings;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\Privacy;
-use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\StringEncodedBoolean;
 use Jefferson49\Webtrees\Module\WebtreesApi\WebtreesApi;
 use Psr\Http\Message\ResponseInterface;
 
@@ -76,8 +76,12 @@ class QueryParamValidator
         elseif (strlen($name) > 1024) {
             return api_response('Invalid tree parameter; maximum number of characters exceeded.', StatusCodeInterface::STATUS_BAD_REQUEST);
         }
-        elseif ($find_tree && !array_key_exists($name, $tree_service->all()->toArray())) {
-            return api_response('Tree not found' . ': ' . $name, StatusCodeInterface::STATUS_NOT_FOUND);
+        elseif ($find_tree && !$tree_service->all()->contains($name)) {
+            $all_trees = version_compare(Webtrees::VERSION, '2.3', '>=') ? $tree_service->all()->array() : $tree_service->all()->toArray();
+
+            if (!array_key_exists($name, $all_trees)) {
+                return api_response('Tree not found' . ': ' . $name, StatusCodeInterface::STATUS_NOT_FOUND);
+            }
         }
 
         return api_response('OK', StatusCodeInterface::STATUS_OK);

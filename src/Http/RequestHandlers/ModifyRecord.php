@@ -225,7 +225,7 @@ class ModifyRecord implements WebtreesMcpToolRequestHandlerInterface
             return $tree_validation_response;
         }
 
-        $tree = $this->tree_service->all()[$tree_name];
+        $tree = $this->tree_service->all()->get($tree_name);
 
         // Validate XREF
         $xref_validation_response = QueryParamValidator::validateXref($tree, $xref);
@@ -285,8 +285,8 @@ class ModifyRecord implements WebtreesMcpToolRequestHandlerInterface
         $all_facts  = Functions::getRecordFacts($record, [], false, Auth::PRIV_HIDE, true);
         $user_facts = Functions::getRecordFacts($record, [], false, Authorization::accessLevelForTree($tree), true);
 
-        foreach ($all_facts->toArray() as $fact) {
-            if (!in_array($fact, $user_facts->toArray(), true)) {
+        foreach ($all_facts as $fact) {
+            if (!$user_facts->contains($fact)) {
                 $modified_gedcom .= "\n" . $fact->gedcom();
             }
         }

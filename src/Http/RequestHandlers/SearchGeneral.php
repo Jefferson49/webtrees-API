@@ -34,6 +34,7 @@ namespace Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers;
 
 use Fig\Http\Message\StatusCodeInterface;
 use Fisharebest\Webtrees\DB;
+use Fisharebest\Collection\Collection;
 use Fisharebest\Webtrees\Family;
 use Fisharebest\Webtrees\GedcomRecord;
 use Fisharebest\Webtrees\Location;
@@ -43,8 +44,9 @@ use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Repository;
 use Fisharebest\Webtrees\Site;
 use Fisharebest\Webtrees\Validator;
+use Fisharebest\Webtrees\Webtrees;
 use Gedcom\GedcomX\Generator;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Collection as IlluminateCollection;
 use Jefferson49\Webtrees\Authorization\Auth;
 use Jefferson49\Webtrees\Helpers\Authorization;
 use Jefferson49\Webtrees\Helpers\Functions;
@@ -401,7 +403,7 @@ class SearchGeneral implements WebtreesMcpToolRequestHandlerInterface
                 return $tree_validation_response;
             }
 
-            $tree = $this->tree_service->all()[$tree_name];
+            $tree = $this->tree_service->all()->get($tree_name);
         }
 
         // If we search all trees, take a default access level, since we cannot evaluate each tree's privacy and user access level
@@ -476,6 +478,8 @@ class SearchGeneral implements WebtreesMcpToolRequestHandlerInterface
             return $gedcom_format_validation_response;
         }
 
+        $empty_collection = version_compare(Webtrees::VERSION, '2.3', '>=') ? new Collection : new IlluminateCollection;
+
         // Code from:   Fisharebest\Webtrees\Http\RequestHandlers\SearchGeneralPage
 		//              Fisharebest\Webtrees\Http\Controllers\SearchGeneral (in webtrees 2.3)
         // Last check:: 2026-09-26
@@ -490,24 +494,54 @@ class SearchGeneral implements WebtreesMcpToolRequestHandlerInterface
         $include_record_data = $include_record_data_param === 'true' ? true : false;
 
         if ($tree !== null) {
-            $exist_notes = DB::table('other')
-                ->where('o_file', '=', $tree->id())
-                ->where('o_type', '=', Note::RECORD_TYPE)
-                ->exists();
+            if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
+                $exist_notes = DB::query()
+                    ->select('*')
+                    ->from('other')
+                    ->whereEqual('o_file', $tree->id())
+                    ->whereEqual('o_type', Note::RECORD_TYPE)
+                    ->exists();
 
-            $exist_locations = DB::table('other')
-                ->where('o_file', '=', $tree->id())
-                ->where('o_type', '=', Location::RECORD_TYPE)
-                ->exists();
+                $exist_locations = DB::query()
+                    ->select('*')
+                    ->from('other')
+                    ->whereEqual('o_file', $tree->id())
+                    ->whereEqual('o_type', Location::RECORD_TYPE)
+                    ->exists();
 
-            $exist_repositories = DB::table('other')
-                ->where('o_file', '=', $tree->id())
-                ->where('o_type', '=', Repository::RECORD_TYPE)
-                ->exists();
+                $exist_repositories = DB::query()
+                    ->select('*')
+                    ->from('other')
+                    ->whereEqual('o_file', $tree->id())
+                    ->whereEqual('o_type', Repository::RECORD_TYPE)
+                    ->exists();
 
-            $exist_sources = DB::table('sources')
-                ->where('s_file', '=', $tree->id())
-                ->exists();
+                $exist_sources = DB::query()
+                    ->select('*')
+                    ->from('sources')
+                    ->whereEqual('s_file', $tree->id())
+                    ->exists();
+            }
+            else {
+                $exist_notes = DB::table('other')
+                    ->where('o_file', '=', $tree->id())
+                    ->where('o_type', '=', Note::RECORD_TYPE)
+                    ->exists();
+
+                $exist_locations = DB::table('other')
+                    ->where('o_file', '=', $tree->id())
+                    ->where('o_type', '=', Location::RECORD_TYPE)
+                    ->exists();
+
+                $exist_repositories = DB::table('other')
+                    ->where('o_file', '=', $tree->id())
+                    ->where('o_type', '=', Repository::RECORD_TYPE)
+                    ->exists();
+
+                $exist_sources = DB::table('sources')
+                    ->where('s_file', '=', $tree->id())
+                    ->exists();
+            }
         }
         else {
             $exist_notes        = false;
@@ -529,7 +563,7 @@ class SearchGeneral implements WebtreesMcpToolRequestHandlerInterface
         // What trees to search?
         if ($tree !== null) {
             //A single tree
-            $all_trees = new Collection([$tree]);
+            $all_trees = version_compare(Webtrees::VERSION, '2.3', '>=') ? new Collection([$tree]) : new IlluminateCollection([$tree]);
         }
         elseif (Site::getPreference('ALLOW_CHANGE_GEDCOM') === '1') {
             //All accessible trees
@@ -537,7 +571,7 @@ class SearchGeneral implements WebtreesMcpToolRequestHandlerInterface
         }
         else {
             //None
-            $all_trees = new Collection();
+            $all_trees = $empty_collection;
         }
 
         //webtrees-api only supports to either search all trees or a single tree.
@@ -549,45 +583,47 @@ class SearchGeneral implements WebtreesMcpToolRequestHandlerInterface
         }
 
         // Do the search
-        $individuals  = new Collection();
-        $families     = new Collection();
-        $locations    = new Collection();
-        $repositories = new Collection();
-        $sources      = new Collection();
-        $notes        = new Collection();
+        $individuals  = $empty_collection;
+        $families     = $empty_collection;
+        $locations    = $empty_collection;
+        $repositories = $empty_collection;
+        $sources      = $empty_collection;
+        $notes        = $empty_collection;
 
         if ($search_terms !== []) {
 
+            $all_search_trees = version_compare(Webtrees::VERSION, '2.3', '>=') ? $search_trees->array() :$search_trees->all();
+
             if ($search_individuals) {
-                $individuals = $this->search_service->searchIndividuals($search_trees->all(), $search_terms);
+                $individuals = $this->search_service->searchIndividuals($all_search_trees, $search_terms);
             }
 
             if ($search_families) {
-                $tmp1 = $this->search_service->searchFamilies($search_trees->all(), $search_terms);
-                $tmp2 = $this->search_service->searchFamilyNames($search_trees->all(), $search_terms);
+                $tmp1 = $this->search_service->searchFamilies($all_search_trees, $search_terms);
+                $tmp2 = $this->search_service->searchFamilyNames($all_search_trees, $search_terms);
 
                 $families = $tmp1->merge($tmp2)->unique(static fn (Family $family): string => $family->xref() . '@' . $family->tree()->id());
             }
 
             if ($search_repositories && $exist_repositories) {
-                $repositories = $this->search_service->searchRepositories($search_trees->all(), $search_terms);
+                $repositories = $this->search_service->searchRepositories($all_search_trees, $search_terms);
             }
 
             if ($search_sources && $exist_sources) {
-                $sources = $this->search_service->searchSources($search_trees->all(), $search_terms);
+                $sources = $this->search_service->searchSources($all_search_trees, $search_terms);
             }
 
             if ($search_notes && $exist_notes) {
-                $notes = $this->search_service->searchNotes($search_trees->all(), $search_terms);
+                $notes = $this->search_service->searchNotes($all_search_trees, $search_terms);
             }
 
             if ($search_locations && $exist_locations) {
-                $locations = $this->search_service->searchLocations($search_trees->all(), $search_terms);
+                $locations = $this->search_service->searchLocations($all_search_trees, $search_terms);
             }
         }
 
         //Create a comma-separated list with the xrefs of all the records found
-        $all_records_found = $individuals->union($families)->union($locations)->union($repositories)->union($sources)->union($notes);
+        $all_records_found = $individuals->concat($families)->concat($locations)->concat($repositories)->concat($sources)->concat($notes);
         $search_results = [];
 
         foreach($all_records_found as $record) {

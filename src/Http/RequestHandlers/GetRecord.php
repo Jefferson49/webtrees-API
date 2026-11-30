@@ -234,7 +234,7 @@ class GetRecord implements WebtreesMcpToolRequestHandlerInterface
             return $tree_validation_response;
         }
 
-        $tree = $this->tree_service->all()[$tree_name];
+        $tree = $this->tree_service->all()->get($tree_name);
 
         // If less reading scope than member
         if (empty(array_intersect([ScopeRepository::SCOPE_API_READ_MEMBER, ScopeRepository::SCOPE_MCP_READ_MEMBER], $scopes))) {

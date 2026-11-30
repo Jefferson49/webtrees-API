@@ -210,7 +210,7 @@ class AddParentToIndividual implements WebtreesMcpToolRequestHandlerInterface
             return $tree_validation_response;
         }
 
-        $tree = $this->tree_service->all()[$tree_name];
+        $tree = $this->tree_service->all()->get($tree_name);
 
         // Validate XREF
         $xref_validation_response = QueryParamValidator::validateXref($tree, $xref);
