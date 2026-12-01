@@ -75,9 +75,10 @@ class ProtectedResourceMetadataHandler implements RequestHandlerInterface
         /** @var WebtreesApi $webtrees_api */
         $webtrees_api          = Registry::container()->get(WebtreesApi::class);
         $allow_mcp_read_member = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_MCP_READ_MEMBER, '0'));
+        $allow_api_write_media = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, '0'));
         $scopes_supported      = $resource_path === WebtreesApi::ROUTE_API
-            ? ScopeRepository::getScopeIdentifiers(true, false, false, false)
-            : ScopeRepository::getScopeIdentifiers(false, true, $allow_mcp_read_member, true);
+            ? ScopeRepository::getScopeIdentifiers(true, false, false, false, $allow_api_write_media)
+            : ScopeRepository::getScopeIdentifiers(false, true, $allow_mcp_read_member, true, false);
 
         try {
             $meta_data = new ProtectedResourceMetadata(

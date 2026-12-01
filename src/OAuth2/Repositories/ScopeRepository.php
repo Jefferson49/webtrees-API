@@ -32,8 +32,8 @@ declare(strict_types=1);
 
 namespace Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories;
 
+use Jefferson49\Webtrees\Helpers\Functions;
 use Jefferson49\Webtrees\Module\ExtendedImportExport\DownloadGedcomWithURL;
-use Jefferson49\Webtrees\Module\RepositoryHierarchy\Functions;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Scope;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
@@ -41,7 +41,7 @@ use League\OAuth2\Server\Entities\Traits\ClientTrait;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 
-use Exception;
+use Throwable;
 
 
 /**
@@ -55,6 +55,7 @@ class ScopeRepository implements ScopeRepositoryInterface
     public const string SCOPE_API_READ_PRIVACY  = 'api_read_privacy';
     public const string SCOPE_API_READ_MEMBER   = 'api_read_member';
     public const string SCOPE_API_WRITE         = 'api_write';
+    public const string SCOPE_API_WRITE_MEDIA   = 'api_write_media';
     public const string SCOPE_API_IMPORT        = 'api_import';
     public const string SCOPE_API_EXPORT        = 'api_export';
     public const string SCOPE_API_TREES         = 'api_trees';
@@ -103,6 +104,7 @@ class ScopeRepository implements ScopeRepositoryInterface
      * @param bool $include_mcp_scopes
      * @param bool $include_mcp_read_member_scopes
      * @param bool $include_mcp_gedbas_scopes
+     * @param bool $include_api_write_media_scopes
      *
      * @return array<string,string>  // [scope_identifier => scope_identifier]
      */
@@ -110,7 +112,8 @@ class ScopeRepository implements ScopeRepositoryInterface
         bool $include_api_scopes             = true,
         bool $include_mcp_scopes             = true,
         bool $include_mcp_read_member_scopes = true,
-        bool $include_mcp_gedbas_scopes      = true
+        bool $include_mcp_gedbas_scopes      = true,
+        bool $include_api_write_media_scopes = true
         ): array {
 
         $scope_identifiers = [];
@@ -123,6 +126,12 @@ class ScopeRepository implements ScopeRepositoryInterface
                 self::SCOPE_API_GEDBAS,
             );
 
+            if ($include_api_write_media_scopes) {
+                array_push($scope_identifiers,
+                    self::SCOPE_API_WRITE_MEDIA,
+                );
+            }
+
             // Check the availability of the Extended Import/Export module and add related API scopes
             try {
                 /** @var DownloadGedcomWithURL $download_gedcom_with_url To avoid IDE warnings */
@@ -134,7 +143,7 @@ class ScopeRepository implements ScopeRepositoryInterface
                     self::SCOPE_API_TREES,
                 );
             }
-            catch (Exception $ex) {
+            catch (Throwable $ex) {
                 //Extended Import/Export module is not available. Do nothing
             }
         }

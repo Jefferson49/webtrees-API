@@ -55,6 +55,7 @@ class AuthorizationServerMetadata implements RequestHandlerInterface
         /** @var WebtreesApi $webtrees_api */
         $webtrees_api          = Registry::container()->get(WebtreesApi::class);
         $allow_mcp_read_member = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_MCP_READ_MEMBER, '0'));
+        $allow_api_write_media = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, '0'));
 
         $webtrees_url = WebtreesApi::getSecureWebtreesUrl($request);
 
@@ -64,7 +65,7 @@ class AuthorizationServerMetadata implements RequestHandlerInterface
             'grant_types_supported'                 => ['client_credentials'],
             'response_types_supported'              => ['token'],
             'token_endpoint_auth_methods_supported' => ['client_secret_basic', 'client_secret_post'],
-            'scopes_supported'                      => array_keys(ScopeRepository::getScopeIdentifiers(true, true, $allow_mcp_read_member, true)),
+            'scopes_supported'                      => array_keys(ScopeRepository::getScopeIdentifiers(true, true, $allow_mcp_read_member, true, $allow_api_write_media)),
         ];
 
         return api_response(

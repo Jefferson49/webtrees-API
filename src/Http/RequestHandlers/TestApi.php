@@ -49,6 +49,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use function boolval;
+
 
 class TestApi implements RequestHandlerInterface
 {
@@ -74,18 +76,24 @@ class TestApi implements RequestHandlerInterface
         // Generate the OpenApi json file (because we want to include the specific base URL)
         WebtreesApi::generateOpenApiFile($pretty_webtrees_api_url);
 
+        $scopes = [
+            new Scope(ScopeRepository::SCOPE_API_READ_MEMBER),
+            new Scope(ScopeRepository::SCOPE_API_WRITE),
+            new Scope(ScopeRepository::SCOPE_API_IMPORT),
+            new Scope(ScopeRepository::SCOPE_API_EXPORT),
+            new Scope(ScopeRepository::SCOPE_API_TREES),
+            new Scope(ScopeRepository::SCOPE_API_GEDBAS),
+        ];
+
+        if (boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, '0'))) {
+            $scopes[] = new Scope(ScopeRepository::SCOPE_API_WRITE_MEDIA);
+        }
+
         $client = new Client(
             name:               'Swagger UI',
             identifier:         'swagger_ui',
             client_secret_hash: '',
-            scopes:             [
-                                    new Scope(ScopeRepository::SCOPE_API_READ_MEMBER),
-                                    new Scope(ScopeRepository::SCOPE_API_WRITE),
-                                    new Scope(ScopeRepository::SCOPE_API_IMPORT),
-                                    new Scope(ScopeRepository::SCOPE_API_EXPORT),
-                                    new Scope(ScopeRepository::SCOPE_API_TREES),
-                                    new Scope(ScopeRepository::SCOPE_API_GEDBAS),
-                                ],
+            scopes:             $scopes,
             supported_grants:   [(new ClientCredentialsGrant())->getIdentifier()],
             technical_user_id:  (int) $webtrees_api->getPreference(WebtreesApi::PREF_SWAGGER_USER, (string) array_key_first(WebtreesApi::getUserList()))
         );

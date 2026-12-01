@@ -96,11 +96,12 @@ class OAuth2Authorization implements MiddlewareInterface
                 /** @var WebtreesApi $webtrees_api */
                 $webtrees_api          = Registry::container()->get(WebtreesApi::class);
                 $allow_mcp_read_member = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_MCP_READ_MEMBER, '0'));
+                $allow_api_write_media = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, '0'));
 
                 $authorization = $request->getHeaderLine('Authorization');
                 $scopes        = $is_mcp_request
-                    ? array_keys(ScopeRepository::getScopeIdentifiers(false, true, $allow_mcp_read_member, true))
-                    : array_keys(ScopeRepository::getScopeIdentifiers(true, false, false, false));
+                    ? array_keys(ScopeRepository::getScopeIdentifiers(false, true, $allow_mcp_read_member, true, false))
+                    : array_keys(ScopeRepository::getScopeIdentifiers(true, false, false, false, $allow_api_write_media));
 
                 // RFC 9728 section 5.1: always challenge with the metadata URL; add error details only if a token was provided
                 $www_authenticate = $is_mcp_request
