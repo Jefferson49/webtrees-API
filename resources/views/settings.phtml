@@ -47,6 +47,12 @@ use function e;
  * @var string $private_key_path
  * @var string $error_message
  * @var bool   $allow_mcp_read_member
+ * @var bool                  $allow_api_write_media
+ * @var array<string>         $media_upload_allowed_folders
+ * @var array<string, string> $media_upload_folder_options
+ * @var array<string>         $media_upload_allowed_extensions
+ * @var array<string, string> $media_upload_extension_options
+ * @var int                   $media_upload_max_file_size_mb
  * @var bool   $debugging_activated
 */
 
@@ -165,6 +171,72 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 	<fieldset class="mb-3">
 		<div class="row">
 			<legend class="col-form-label col-sm-3">
+				<?= I18N::translate('Media uploads: Allow API scope api_write_media') ?>
+			</legend>
+			<div class="col-sm-9">
+				<?= view('components/checkbox', ['label' => MoreI18N::xlate('Allow'), 'name' => WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, 'checked' => $allow_api_write_media]) ?>
+				<div class="form-text">
+					<?= I18N::translate('If activated, the usage of the scope "api_write_media" will be allowed for uploading media files to a tree media directory. Unlike GEDCOM edits, uploaded files bypass pending-change moderation. Existing files are never overwritten.'); ?>
+				</div>
+			</div>
+		</div>
+	</fieldset>
+	<div id="media_upload_settings"<?= $allow_api_write_media ? '' : ' style="display:none;"' ?>>
+		<div class="row mb-3">
+			<label class="col-form-label col-sm-3" for="media_upload_allowed_folders">
+				<?= I18N::translate('Allowed folders for media uploads') ?>
+			</label>
+			<div class="col-sm-9">
+				<div class="input-group">
+					<?= view('components/select', [
+							'name'     => WebtreesApi::PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS . '[]',
+							'id'       => 'media_upload_allowed_folders',
+							'selected' => $media_upload_allowed_folders,
+							'options'  => $media_upload_folder_options,
+							'class'    => 'tom-select',
+						])
+					?>
+				</div>
+				<div class="form-text">
+					<?= I18N::translate('Optional list of allowed target folders per tree (subfolders of selected folders are also allowed). Choose "media root only" to allow uploads directly into a tree media directory, "all folders" for the whole tree, or leave empty to allow uploads to any folder in any tree.'); ?>
+				</div>
+			</div>
+		</div>
+		<div class="row mb-3">
+			<label class="col-form-label col-sm-3" for="media_upload_allowed_extensions">
+				<?= I18N::translate('Allowed file extensions for media uploads') ?>
+			</label>
+			<div class="col-sm-9">
+				<div class="input-group">
+					<?= view('components/select', [
+							'name'     => WebtreesApi::PREF_MEDIA_UPLOAD_ALLOWED_EXTENSIONS . '[]',
+							'id'       => 'media_upload_allowed_extensions',
+							'selected' => $media_upload_allowed_extensions,
+							'options'  => $media_upload_extension_options,
+							'class'    => 'tom-select',
+						])
+					?>
+				</div>
+				<div class="form-text">
+					<?= I18N::translate('Allowed file extensions for media uploads (images, PDF, audio, video). Uploaded files are also verified against their detected MIME type; executable and script types are always blocked.'); ?>
+				</div>
+			</div>
+		</div>
+		<div class="row mb-3">
+			<label class="col-form-label col-sm-3" for="media_upload_max_file_size_mb">
+				<?= I18N::translate('Maximum file size for media uploads (MB)') ?>
+			</label>
+			<div class="col-sm-9">
+				<input class="form-control" type="number" min="1" max="512" id="media_upload_max_file_size_mb" name="<?= WebtreesApi::PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB ?>" value="<?= e((string) $media_upload_max_file_size_mb) ?>">
+				<div class="form-text">
+					<?= I18N::translate('Maximum size per uploaded file in MB (1–512). Effective limit is also bounded by PHP upload_max_filesize and post_max_size.'); ?>
+				</div>
+			</div>
+		</div>
+	</div>
+	<fieldset class="mb-3">
+		<div class="row">
+			<legend class="col-form-label col-sm-3">
 				<?= I18N::translate('Server logs') ?>
 			</legend>
 			<div class="col-sm-9">
@@ -179,6 +251,11 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 		<?php if ($allow_mcp_read_member) : ?>
 			<div class="alert alert-danger">
 				<?= I18N::translate('Currently, the scope "mcp_read_member" is activated. Please make sure that "mcp_read_member" is only used for local LLMs, because LLMs will get MCP read access without applying strict privacy rules (e.g to protect the data of living persons).'); ?>
+			</div>
+		<?php endif ?>
+		<?php if ($allow_api_write_media) : ?>
+			<div class="alert alert-warning">
+				<?= I18N::translate('Currently, the scope "api_write_media" is activated. Clients with this scope can upload new media files directly to the tree media directory without pending-change moderation.'); ?>
 			</div>
 		<?php endif ?>
 	</div>
@@ -493,6 +570,10 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 <script>
 	document.body.addEventListener('hidden.bs.modal', function () {
 		location.reload();
+	});
+
+	document.querySelector('input[type="checkbox"][name="<?= WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA ?>"]')?.addEventListener('change', function (e) {
+		document.getElementById('media_upload_settings').style.display = e.currentTarget.checked ? '' : 'none';
 	});
 </script>
 <?php View::endpush() ?>

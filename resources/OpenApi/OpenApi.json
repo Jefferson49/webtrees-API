@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "webtrees API",
-        "version": "1.3.1"
+        "version": "1.3.0"
     },
     "servers": [
         {
@@ -1011,6 +1011,10 @@
                         "$ref": "#/components/responses/403",
                         "description": "Unauthorized: Insufficient permissions."
                     },
+                    "404": {
+                        "$ref": "Jefferson49\\Webtrees\\Module\\WebtreesApi\\Http\\RequestHandlers\\Gedbas\\Response404",
+                        "description": "Not found: The requested resource could not be found."
+                    },
                     "406": {
                         "$ref": "#/components/responses/406",
                         "description": "Not acceptable"
@@ -1505,6 +1509,123 @@
                 }
             }
         },
+        "/list-media-files": {
+            "get": {
+                "tags": [
+                    "webtrees"
+                ],
+                "description": "List or check existing media files in a tree media directory.",
+                "operationId": "1e4f6b708c5740afb01d8cd35e6715ea",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/tree"
+                    },
+                    {
+                        "name": "folder",
+                        "in": "query",
+                        "description": "Optional subfolder relative to the tree media directory.",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 512,
+                            "example": "documents"
+                        }
+                    },
+                    {
+                        "name": "filename",
+                        "in": "query",
+                        "description": "Optional single filename to check within folder (fast existence/checksum check).",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 255,
+                            "example": "birth-certificate-1890.jpg"
+                        }
+                    },
+                    {
+                        "name": "recursive",
+                        "in": "query",
+                        "description": "Whether to include subfolders when listing. Defaults to true.",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    },
+                    {
+                        "name": "include_sha256",
+                        "in": "query",
+                        "description": "Whether to compute SHA-256 checksums for returned files. Defaults to false.",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "unused_only",
+                        "in": "query",
+                        "description": "If true, only return media files on disk that are not linked to any OBJE record in the tree. Defaults to false.",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list of existing media files in the tree media directory.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "files"
+                                    ],
+                                    "properties": {
+                                        "files": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MediaFileListItem"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/400",
+                        "description": "Bad request: Validation of input parameters failed."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401",
+                        "description": "Unauthorized: Missing authorization header or bearer token."
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403",
+                        "description": "Unauthorized: Insufficient permissions."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404",
+                        "description": "Not found: Tree does not exist."
+                    },
+                    "406": {
+                        "$ref": "#/components/responses/406",
+                        "description": "Not acceptable"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429",
+                        "description": "Too many requests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/500",
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/merge-trees": {
             "post": {
                 "tags": [
@@ -1883,6 +2004,114 @@
                 }
             }
         },
+        "/upload-media-file": {
+            "post": {
+                "tags": [
+                    "webtrees"
+                ],
+                "description": "Upload a single media file into a tree media directory without overwriting existing files.",
+                "operationId": "1fa40a5f05ce61a38beab02ec9026476",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "tree",
+                                    "file"
+                                ],
+                                "properties": {
+                                    "tree": {
+                                        "description": "The name of the tree.",
+                                        "type": "string",
+                                        "example": "mytree"
+                                    },
+                                    "file": {
+                                        "description": "The media file to upload.",
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "folder": {
+                                        "description": "Optional target subfolder relative to the tree media directory (e.g. \"documents/scans\").",
+                                        "type": "string",
+                                        "example": "documents"
+                                    },
+                                    "filename": {
+                                        "description": "Optional target filename (defaults to the uploaded client filename). Must not include directory separators.",
+                                        "type": "string",
+                                        "example": "birth-certificate-1890.jpg"
+                                    },
+                                    "sha256": {
+                                        "description": "Optional 64-character hex-encoded SHA-256 checksum to verify upload integrity.",
+                                        "type": "string",
+                                        "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK: File already exists with an identical SHA-256 checksum (idempotent).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaFileItem"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Created: Media file uploaded successfully.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaFileItem"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/400",
+                        "description": "Bad request: Validation of input parameters, file type, or checksum failed."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401",
+                        "description": "Unauthorized: Missing authorization header or bearer token."
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403",
+                        "description": "Unauthorized: Insufficient permissions, scope disabled, or target folder not allowed."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404",
+                        "description": "Not found: Tree does not exist."
+                    },
+                    "406": {
+                        "$ref": "#/components/responses/406",
+                        "description": "Not acceptable"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/409",
+                        "description": "Conflict: Target file already exists with different content; overwriting is not permitted."
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/413",
+                        "description": "Payload Too Large: Uploaded file exceeds configured or PHP upload size limit."
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429",
+                        "description": "Too many requests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/500",
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/get-version": {
             "get": {
                 "tags": [
@@ -2072,6 +2301,77 @@
                 ],
                 "additionalProperties": false
             },
+            "MediaFileItem": {
+                "title": "MediaFileItem",
+                "description": "Result of uploading a media file to a tree media directory",
+                "properties": {
+                    "status": {
+                        "description": "Whether the file was newly created or already existed with an identical SHA-256 checksum",
+                        "type": "string",
+                        "enum": [
+                            "created",
+                            "already_exists"
+                        ],
+                        "example": "created"
+                    },
+                    "path": {
+                        "description": "Path relative to the tree media directory, suitable for the GEDCOM 1 FILE tag",
+                        "type": "string",
+                        "example": "documents/birth-certificate-1890.jpg"
+                    },
+                    "size": {
+                        "description": "File size in bytes",
+                        "type": "integer",
+                        "example": 245760
+                    },
+                    "sha256": {
+                        "description": "Lowercase hex-encoded SHA-256 checksum of the file",
+                        "type": "string",
+                        "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                    },
+                    "mime_type": {
+                        "description": "Detected MIME type of the uploaded file",
+                        "type": "string",
+                        "example": "image/jpeg"
+                    }
+                },
+                "type": "object",
+                "additionalProperties": false
+            },
+            "MediaFileListItem": {
+                "title": "MediaFileListItem",
+                "description": "Metadata for an existing media file in a tree media directory",
+                "properties": {
+                    "path": {
+                        "description": "Path relative to the tree media directory",
+                        "type": "string",
+                        "example": "documents/birth-certificate-1890.jpg"
+                    },
+                    "size": {
+                        "description": "File size in bytes",
+                        "type": "integer",
+                        "example": 245760
+                    },
+                    "last_modified": {
+                        "description": "Unix timestamp of last modification, if provided by the filesystem",
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "example": 1733072400
+                    },
+                    "sha256": {
+                        "description": "Lowercase hex-encoded SHA-256 checksum (populated when include_sha256=true)",
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                    }
+                },
+                "type": "object",
+                "additionalProperties": false
+            },
             "Privacy": {
                 "title": "privacy",
                 "description": "The privacy level for an export from webtrees",
@@ -2233,6 +2533,12 @@
             },
             "406": {
                 "description": "406 Not acceptable"
+            },
+            "409": {
+                "description": "409 Conflict"
+            },
+            "413": {
+                "description": "413 Payload Too Large"
             },
             "422": {
                 "description": "422 Unprocessable entity"

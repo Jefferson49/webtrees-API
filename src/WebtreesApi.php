@@ -41,6 +41,8 @@ use Fisharebest\Webtrees\Module\ModuleConfigInterface;
 use Fisharebest\Webtrees\Module\ModuleConfigTrait;
 use Fisharebest\Webtrees\Module\ModuleCustomInterface;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\MediaFileService;
+use Fisharebest\Webtrees\Services\TreeService;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\Webtrees;
 use Fisharebest\Webtrees\View;
@@ -86,6 +88,7 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\GetRecord;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ImportTree;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkChildToFamily;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkSpouseToIndividual;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ListMediaFiles;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\McpTool;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\MergeTrees;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ModifyRecord;
@@ -95,7 +98,9 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\RenumberXrefs;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\SearchGeneral;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\Trees;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\TestApi;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\UploadMediaFile;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\WebtreesVersion;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\MediaUploadValidator;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\ClientRepository;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\ScopeRepository;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\AccessTokenRepository;
@@ -168,6 +173,7 @@ class WebtreesApi extends AbstractModule implements
         ConvertGedcom::class,
         ExportTree::class,
         GetRecord::class,
+        ListMediaFiles::class,
         PersonData::class,
         SearchGeneral::class,
         SearchSimple::class,
@@ -187,6 +193,7 @@ class WebtreesApi extends AbstractModule implements
         LinkSpouseToIndividual::class,
         MergeTrees::class,
         RenumberXrefs::class,
+        UploadMediaFile::class,
     ];
     public const array API_PUT_ROUTES = [
         ModifyRecord::class,
@@ -216,6 +223,8 @@ class WebtreesApi extends AbstractModule implements
     public const string PATH_CREATE_TREE          = 'create-tree';
     public const string PATH_MERGE_TREES          = 'merge-trees';
     public const string PATH_RENUMBER_XREFS       = 'renumber-xrefs';
+    public const string PATH_UPLOAD_MEDIA_FILE    = 'upload-media-file';
+    public const string PATH_LIST_MEDIA_FILES     = 'list-media-files';
 
     //Prefences, Settings
 	public const string PREF_WEBTREES_API_TOKEN        = "webtrees_api_token";
@@ -228,6 +237,10 @@ class WebtreesApi extends AbstractModule implements
     public const string PREF_ENCRYPTION_KEY            = 'encryption_key';
     public const string PREF_SWAGGER_USER              = 'swagger_user';
     public const string PREF_ALLOW_MCP_READ_MEMBER     = 'allow_mcp_read_member';
+    public const string PREF_ALLOW_API_WRITE_MEDIA     = 'allow_api_write_media';
+    public const string PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS    = 'media_upload_allowed_folders';
+    public const string PREF_MEDIA_UPLOAD_ALLOWED_EXTENSIONS = 'media_upload_allowed_extensions';
+    public const string PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB   = 'media_upload_max_file_size_mb';
     public const string PREF_DEBUGGING_ACTIVATED       = 'debugging_activated';
 
     //Errors
@@ -237,6 +250,8 @@ class WebtreesApi extends AbstractModule implements
     public const string PRIVATE_KEY_FILE               = 'private.key';
     public const string PUBLIC_KEY_FILE                = 'public.key';
     public const string DEFAULT_PATH_FOR_KEYS          = 'oauth2_server_keys/';
+    public const string DEFAULT_MEDIA_UPLOAD_ALLOWED_EXTENSIONS = 'jpg, jpeg, png, gif, webp, tif, tiff, pdf';
+    public const int    DEFAULT_MEDIA_UPLOAD_MAX_FILE_SIZE_MB   = 25;
 
     public const int    ENCRYPTION_KEY_LENGTH          = 32;
     public const string REGEX_FILE_NAME                = '[^<>:"\/|?*\r\n]+';
@@ -305,6 +320,8 @@ class WebtreesApi extends AbstractModule implements
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_ADD_SPOUSE_TO_INDI, AddSpouseToIndividual::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_LINK_CHILD_TO_FAMILY, LinkChildToFamily::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_LINK_SPOUSE_TO_INDI, LinkSpouseToIndividual::class, null, $api_middleware);
+        Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_UPLOAD_MEDIA_FILE, UploadMediaFile::class, null, $api_middleware);
+        Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_LIST_MEDIA_FILES, ListMediaFiles::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_GEDBAS_PERSON_DATA, PersonData::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_GEDBAS_SEARCH_SIMPLE, SearchSimple::class, null, $api_middleware);
 
@@ -411,6 +428,12 @@ class WebtreesApi extends AbstractModule implements
         $client_repository       = Registry::container()->get(ClientRepository::class);
         $scope_repository        = Registry::container()->get(ScopeRepository::class);
         $allow_mcp_read_member   = boolval($this->getPreference(self::PREF_ALLOW_MCP_READ_MEMBER, '0'));
+        $allow_api_write_media   = boolval($this->getPreference(self::PREF_ALLOW_API_WRITE_MEDIA, '0'));
+        $media_upload_allowed_folders  = $this->parseStoredAllowedFolders($this->getPreference(self::PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS, ''));
+        $media_upload_folder_options   = $this->getMediaUploadFolderOptions($media_upload_allowed_folders);
+        $media_upload_allowed_exts     = MediaUploadValidator::parseAllowedExtensions($this->getPreference(self::PREF_MEDIA_UPLOAD_ALLOWED_EXTENSIONS, self::DEFAULT_MEDIA_UPLOAD_ALLOWED_EXTENSIONS));
+        $media_upload_ext_options      = $this->getMediaUploadExtensionOptions($media_upload_allowed_exts);
+        $media_upload_max_file_size_mb = (int) $this->getPreference(self::PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB, (string) self::DEFAULT_MEDIA_UPLOAD_MAX_FILE_SIZE_MB);
 
         return $this->viewResponse(
             self::viewsNamespace() . '::settings',
@@ -428,13 +451,19 @@ class WebtreesApi extends AbstractModule implements
                 'clients'                     => $client_repository->getClients(),
                 'access_token_repository'     => $access_token_repository,
                 'access_tokens'               => $access_token_repository->getAccessTokens(),
-                'scope_identifiers'           => $scope_repository::getScopeIdentifiers(true, true, $allow_mcp_read_member, true),
+                'scope_identifiers'           => $scope_repository::getScopeIdentifiers(true, true, $allow_mcp_read_member, true, $allow_api_write_media),
                 'encryption_key'              => $this->getPreference(self::PREF_ENCRYPTION_KEY, ''),
                 'path_for_keys'               => $path_for_keys,
                 'public_key_path'             => $path_for_keys . self::PUBLIC_KEY_FILE,
                 'private_key_path'            => $path_for_keys . self::PRIVATE_KEY_FILE,
                 'error_message'               => $error_message,
                 'allow_mcp_read_member'       => $allow_mcp_read_member,
+                'allow_api_write_media'       => $allow_api_write_media,
+                'media_upload_allowed_folders'    => $media_upload_allowed_folders,
+                'media_upload_folder_options'     => $media_upload_folder_options,
+                'media_upload_allowed_extensions' => $media_upload_allowed_exts,
+                'media_upload_extension_options'  => $media_upload_ext_options,
+                'media_upload_max_file_size_mb'   => $media_upload_max_file_size_mb,
                 'debugging_activated'         => boolval($this->getPreference(self::PREF_DEBUGGING_ACTIVATED, '0')),
             ]
         );
@@ -452,8 +481,20 @@ class WebtreesApi extends AbstractModule implements
         $save                  = Validator::parsedBody($request)->string('save', '');
         $path_for_keys         = Validator::parsedBody($request)->string(self::PREF_PATH_FOR_KEYS, str_replace('\\', '/', Registry::filesystem()->dataName()) . self::DEFAULT_PATH_FOR_KEYS);
         $allow_mcp_read_member = Validator::parsedBody($request)->boolean(self::PREF_ALLOW_MCP_READ_MEMBER, false);
+        $allow_api_write_media = Validator::parsedBody($request)->boolean(self::PREF_ALLOW_API_WRITE_MEDIA, false);
+        $allowed_folders_input = Validator::parsedBody($request)->array(self::PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS);
+        $media_upload_allowed_folders  = implode(', ', $this->parseStoredAllowedFolders(implode(', ', array_map('strval', $allowed_folders_input))));
+        $allowed_exts_input            = Validator::parsedBody($request)->array(self::PREF_MEDIA_UPLOAD_ALLOWED_EXTENSIONS);
+        $media_upload_allowed_exts     = implode(', ', MediaUploadValidator::parseAllowedExtensions(implode(', ', array_map('strval', $allowed_exts_input))));
+        $media_upload_max_file_size_mb = Validator::parsedBody($request)->integer(self::PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB, self::DEFAULT_MEDIA_UPLOAD_MAX_FILE_SIZE_MB);
         $swagger_user          = Validator::parsedBody($request)->integer(self::PREF_SWAGGER_USER, (int) array_key_first(self::getUserList()) ?? 0);
         $debugging_activated   = Validator::parsedBody($request)->boolean(self::PREF_DEBUGGING_ACTIVATED, false);
+
+        if ($media_upload_allowed_exts === '') {
+            $media_upload_allowed_exts = self::DEFAULT_MEDIA_UPLOAD_ALLOWED_EXTENSIONS;
+        }
+
+        $media_upload_max_file_size_mb = max(1, min(512, $media_upload_max_file_size_mb));
 
         //Save the received settings to the user preferences
         if ($save === '1') {
@@ -470,6 +511,10 @@ class WebtreesApi extends AbstractModule implements
 
                 $this->setPreference(self::PREF_PATH_FOR_KEYS, $path_for_keys);
 		        $this->setPreference(self::PREF_ALLOW_MCP_READ_MEMBER, $allow_mcp_read_member ? '1' : '0');
+                $this->setPreference(self::PREF_ALLOW_API_WRITE_MEDIA, $allow_api_write_media ? '1' : '0');
+                $this->setPreference(self::PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS, $media_upload_allowed_folders);
+                $this->setPreference(self::PREF_MEDIA_UPLOAD_ALLOWED_EXTENSIONS, $media_upload_allowed_exts);
+                $this->setPreference(self::PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB, (string) $media_upload_max_file_size_mb);
 		        $this->setPreference(self::PREF_SWAGGER_USER, (string) $swagger_user);
     			$this->setPreference(self::PREF_DEBUGGING_ACTIVATED, $debugging_activated ? '1' : '0');
 
@@ -538,6 +583,104 @@ class WebtreesApi extends AbstractModule implements
         }
 
         return $user_list;
+    }
+
+    /**
+     * Parse the stored allowed-folders preference string into normalized select values.
+     *
+     * @param string $raw_pref
+     *
+     * @return array<string>
+     */
+    private function parseStoredAllowedFolders(string $raw_pref): array {
+
+        $entries = MediaUploadValidator::parseAllowedFolders($raw_pref);
+        $values  = [];
+
+        foreach ($entries as $entry) {
+            $values[] = $entry['tree'] !== null
+                ? $entry['tree'] . ':' . $entry['folder']
+                : $entry['folder'];
+        }
+
+        return $values;
+    }
+
+    /**
+     * Build selectable options (value => label) for the allowed media upload folders control.
+     *
+     * @param array<string> $selected_entries
+     *
+     * @return array<string, string>
+     */
+    private function getMediaUploadFolderOptions(array $selected_entries): array {
+
+        $options = [];
+
+        try {
+            /** @var TreeService $tree_service */
+            $tree_service = Registry::container()->get(TreeService::class);
+            /** @var MediaFileService $media_file_service */
+            $media_file_service = Registry::container()->get(MediaFileService::class);
+
+            foreach ($tree_service->all() as $tree) {
+                $tree_name  = $tree->name();
+                $tree_label = $tree->title() . ' (' . $tree_name . ')';
+
+                $options[$tree_name . ':*'] = $tree_label . ' — ' . I18N::translate('all folders');
+                $options[$tree_name . ':.'] = $tree_label . ' — ' . I18N::translate('media root only');
+
+                try {
+                    $folders = [];
+                    foreach ($media_file_service->mediaFolders($tree) as $folder) {
+                        $normalized = trim(strtr((string) $folder, ['\\' => '/']), '/');
+                        if ($normalized !== '') {
+                            $folders[] = $normalized;
+                        }
+                    }
+                    sort($folders);
+
+                    foreach ($folders as $folder) {
+                        $options[$tree_name . ':' . $folder] = $tree_label . ' — ' . $folder;
+                    }
+                }
+                catch (Throwable) {
+                    // Ignore unreadable media filesystems when rendering admin settings
+                }
+            }
+        }
+        catch (Throwable) {
+            // Fallback if tree/media services are unavailable
+        }
+
+        // Preserve any previously saved custom/global entries so they stay visible and editable
+        foreach ($selected_entries as $entry) {
+            if (!isset($options[$entry])) {
+                $options[$entry] = $entry;
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Build selectable options (ext => ext) for the allowed media upload extensions control.
+     *
+     * @param array<string> $selected_extensions
+     *
+     * @return array<string, string>
+     */
+    private function getMediaUploadExtensionOptions(array $selected_extensions): array {
+
+        $options = MediaUploadValidator::getSupportedExtensions();
+
+        foreach ($selected_extensions as $ext) {
+            if (!isset($options[$ext])) {
+                $options[$ext] = $ext;
+            }
+        }
+
+        return $options;
     }
 
     /**
