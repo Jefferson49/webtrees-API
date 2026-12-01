@@ -32,8 +32,8 @@ declare(strict_types=1);
 
 namespace Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories;
 
+use Jefferson49\Webtrees\Helpers\Functions;
 use Jefferson49\Webtrees\Module\ExtendedImportExport\DownloadGedcomWithURL;
-use Jefferson49\Webtrees\Module\RepositoryHierarchy\Functions;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Scope;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
@@ -41,7 +41,7 @@ use League\OAuth2\Server\Entities\Traits\ClientTrait;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 
-use Exception;
+use Throwable;
 
 
 /**
@@ -134,7 +134,7 @@ class ScopeRepository implements ScopeRepositoryInterface
                     self::SCOPE_API_TREES,
                 );
             }
-            catch (Exception $ex) {
+            catch (Throwable $ex) {
                 //Extended Import/Export module is not available. Do nothing
             }
         }
