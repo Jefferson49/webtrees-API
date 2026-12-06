@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: webtrees-api\n"
-"POT-Creation-Date: 2026-12-05 09:59+0100\n"
+"POT-Creation-Date: 2026-12-06 10:17+0100\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -50,21 +50,29 @@ msgstr ""
 "Alle Felder sind erforderlich. Die Client-Daten wurden abgelehnt, weil eines "
 "der angezeigten Client-Felder leer ist."
 
-#: src/Http/RequestHandlers/EditClientAction.php:111
+#: src/Http/RequestHandlers/EditClientAction.php:90
+msgid ""
+"The client identifier \"swagger_ui\" is reserved for Swagger UI, which is "
+"used for API testing in the module settings."
+msgstr ""
+"Die Client-Kennung „swagger_ui“ ist für Swagger UI reserviert, welches in "
+"den Moduleinstellungen für API-Tests verwendet wird."
+
+#: src/Http/RequestHandlers/EditClientAction.php:115
 msgid "Client successfully added or changed."
 msgstr "Client erfolgreich hinzugefügt oder geändert."
 
-#: src/Http/RequestHandlers/EditClientAction.php:115
+#: src/Http/RequestHandlers/EditClientAction.php:119
 msgid "Could not add client, because the client identifier already exists."
 msgstr ""
 "Der Client konnte nicht hinzugefügt werden, weil der Client-Kenner bereits "
 "existiert."
 
-#: src/Http/RequestHandlers/EditClientAction.php:129
+#: src/Http/RequestHandlers/EditClientAction.php:133
 msgid "Edit Client"
 msgstr "Client ändern"
 
-#: src/Http/RequestHandlers/TestApi.php:97
+#: src/Http/RequestHandlers/TestApi.php:110
 msgid "Swagger UI"
 msgstr "Swagger UI"
 
@@ -174,7 +182,7 @@ msgid ""
 "version %s: "
 msgstr ""
 "Fehler beim Versuch, das Erweiterungsmodul \"%s\" auf die neue Modulversion "
-"%s zu aktualisieren:"
+"%s zu aktualisieren: "
 
 #: vendor/jefferson49/webtrees-common/Module/ModuleCustomTrait.php:206
 #, php-format
@@ -433,7 +441,7 @@ msgstr "API mit Swagger UI testen"
 msgid "Test webtrees API"
 msgstr "webtrees API testen"
 
-#: resources/views/settings.phtml:273 resources/views/swagger.phtml:37
+#: resources/views/settings.phtml:273 resources/views/swagger.phtml:40
 msgid ""
 "The API can only be tested with \"pretty\" URLs enabled. Check the <a "
 "href=\"https://webtrees.net/faq/urls/\" target=\"_blank\">webtrees "
@@ -538,6 +546,22 @@ msgstr ""
 "automatisch übernehmen“ für den ausgewählten (technischen) Benutzer nicht "
 "aktiviert sein. Dadurch kann ein Moderator unbeabsichtigte Änderungen mit "
 "Hilfe der Überprüfung von ausstehenden Änderungen jederzeit ablehnen."
+
+#: resources/views/swagger.phtml:66
+msgid ""
+"The API test token has expired. Return to the module settings and open the "
+"API test again."
+msgstr ""
+"Das Zugriffsberechtigungstoken für den API-Test ist abgelaufen. Kehren Sie "
+"zu den Moduleinstellungen zurück und öffnen Sie den API-Test erneut."
+
+#: resources/views/swagger.phtml:67
+msgid ""
+"The API test authorization is no longer valid. Return to the module settings "
+"and open the API test again."
+msgstr ""
+"Die Autorisierung für den API-Test ist nicht mehr gültig. Kehren Sie zu den "
+"Moduleinstellungen zurück und öffnen Sie den API-Test erneut."
 
 #~ msgid ""
 #~ "Currently, webtrees does not use the HTTPS protocol. It is highly "

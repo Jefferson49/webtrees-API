@@ -18,6 +18,9 @@ use function e;
  * @var bool        $pretty_urls
  * @var WebtreesApi $webtrees_api
  * @var string      $webtrees_api_token
+ * @var int         $token_expires
+ * @var string      $csrf_token
+ * @var string      $api_url
  */
 
 ?>
@@ -37,12 +40,31 @@ use function e;
 		'alert' => I18N::translate('The API can only be tested with "pretty" URLs enabled. Check the <a href="https://webtrees.net/faq/urls/" target="_blank">webtrees documentation</a> about how to enable "pretty" URLs.'),
 	]) ?>
 <?php else : ?>
+    <div id="swagger-auth-warning" class="alert alert-warning" role="alert" aria-live="assertive" aria-atomic="true" hidden>
+        <span id="swagger-auth-warning-message"></span>
+        <button id="swagger-auth-warning-dismiss" type="button" class="btn-close" aria-label="<?= e(I18N::translate('Dismiss')) ?>"></button>
+    </div>
 	<div id="swagger-ui"></div>
 <?php endif	?>
 
 <style>
 .swagger-ui .auth-wrapper {
     display: none!important;
+}
+#swagger-auth-warning {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: min(32rem, calc(100vw - 2rem));
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.25);
+}
+#swagger-auth-warning[hidden] {
+    display: none;
 }
 </style>
 
@@ -52,9 +74,46 @@ use function e;
 <script src="<?= e($webtrees_api->assetUrl('js/swagger-ui-standalone-preset.js')) ?>"></script>
 
 <script>
- window.onload = function () {
+  window.onload = function () {
     const tokenFromServer = "<?= e($webtrees_api_token) ?>";
     const token = tokenFromServer || null;
+    const expiresAt = <?= json_encode($token_expires, JSON_THROW_ON_ERROR) ?> * 1000;
+    const csrfToken = <?= json_encode($csrf_token, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
+    const apiBase = new URL(<?= json_encode($api_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>, window.location.href);
+    const warning = document.getElementById('swagger-auth-warning');
+    const warningMessage = document.getElementById('swagger-auth-warning-message');
+    const warningDismiss = document.getElementById('swagger-auth-warning-dismiss');
+    const expiredMessage = <?= json_encode(I18N::translate('The API test token has expired. Return to the module settings and open the API test again.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
+    const invalidMessage = <?= json_encode(I18N::translate('The API test authorization is no longer valid. Return to the module settings and open the API test again.'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;
+
+    function showWarning(message) {
+        if (warning && warningMessage) {
+            warningMessage.textContent = message;
+            warning.hidden = false;
+        }
+    }
+
+    if (warning && warningDismiss) {
+        warningDismiss.addEventListener('click', () => {
+            warning.hidden = true;
+        });
+    }
+
+    function isApiUrl(url) {
+        const target = new URL(url, window.location.href);
+        const basePath = apiBase.pathname.replace(/\/+$/, '');
+        return apiBase.origin === window.location.origin && target.origin === apiBase.origin
+            && (target.pathname === basePath || target.pathname.startsWith(basePath + '/'));
+    }
+
+    function checkExpiration() {
+        if (Date.now() >= expiresAt) {
+            showWarning(expiredMessage);
+        }
+    }
+
+    checkExpiration();
+    window.setInterval(checkExpiration, 30000);
 
     // Plugin to mask token in CURL command display
     const maskTokenPlugin = () => ({
@@ -84,11 +143,24 @@ use function e;
         presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
         plugins: [SwaggerUIBundle.plugins.DownloadUrl, maskTokenPlugin],
         requestInterceptor: (req) => {
-            if (token) {
+            const isApiRequest = isApiUrl(req.url);
+            if (isApiRequest) {
+                checkExpiration();
+            }
+            if (token && isApiRequest) {
                 req.headers = req.headers || {};
                 req.headers['Authorization'] = 'Bearer ' + token;
+                if (!['GET', 'HEAD', 'OPTIONS'].includes((req.method || 'GET').toUpperCase())) {
+                    req.headers['X-CSRF-TOKEN'] = csrfToken;
+                }
             }
             return req;
+        },
+        responseInterceptor: (res) => {
+            if (res.status === 401 && isApiUrl(res.url)) {
+                showWarning(Date.now() >= expiresAt ? expiredMessage : invalidMessage);
+            }
+            return res;
         }
     });
 

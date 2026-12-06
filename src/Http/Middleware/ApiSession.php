@@ -50,6 +50,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use RuntimeException;
 use Throwable;
 
 use function array_map;
@@ -59,10 +60,13 @@ use function Jefferson49\Webtrees\Module\WebtreesApi\Helpers\api_response;
 use function parse_url;
 use function rawurlencode;
 use function session_name;
+use function session_id;
 use function session_register_shutdown;
 use function session_set_save_handler;
 use function session_start;
+use function session_status;
 
+use const PHP_SESSION_ACTIVE;
 use const PHP_URL_PATH;
 use const PHP_URL_SCHEME;
 
@@ -98,15 +102,20 @@ class ApiSession extends Session implements MiddlewareInterface
      */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            throw new RuntimeException('The webtrees session is not active.');
+        }
+
         // Save the current session
-        $remembered_request = $request;
-        $remembered_user = Auth::user();
+        $remembered_session_name = session_name();
+        $remembered_session_id = session_id();
         self::save();
 
         // Logout the current user
         Auth::logout();
 
         // Start a new API session
+        session_id('');
         self::startSession($request, $this->clock);
 
         // Create the response
@@ -126,16 +135,23 @@ class ApiSession extends Session implements MiddlewareInterface
             $message = $th->getMessage();
         }
 
-        // Save the API session
+        // Save the API session. This releases the session lock.
         Session::save();
 
-        // Recover the previous session with the previous user (if different to default "GUEST_USER" with id = 0)
-        if ($remembered_user->id() !== 0) {
-            self::startSession($remembered_request, $this->clock);
-            Auth::login($remembered_user);
-            Session::put('language', Auth::user()->getPreference(UserInterface::PREF_LANGUAGE));
-            Session::put('theme', Auth::user()->getPreference(UserInterface::PREF_THEME));
+        // Restore the original webtrees session without recreating a logged-out user.
+        if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
+            session_set_save_handler(new SessionDatabaseHandler($request, $this->clock));
         }
+        else {
+            session_set_save_handler(new SessionDatabaseHandler($request));
+        }
+        session_name($remembered_session_name);
+        session_id($remembered_session_id);
+        if (!session_start()) {
+            throw new RuntimeException('Could not restore the webtrees session.');
+        }
+
+        Registry::container()->set(UserInterface::class, Auth::user());
 
         if ($exception) {
             return api_response($message, StatusCodeInterface::STATUS_INTERNAL_SERVER_ERROR);
@@ -172,7 +188,9 @@ class ApiSession extends Session implements MiddlewareInterface
 
         session_name($secure ? self::SECURE_SESSION_NAME : self::SESSION_NAME);
         session_register_shutdown();
-        session_start();
+        if (!session_start()) {
+            throw new RuntimeException('Could not start the API session.');
+        }
 
         // Prevent session fixation attacks by choosing a new session ID.
         self::regenerate(true);

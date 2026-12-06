@@ -33,13 +33,16 @@ declare(strict_types=1);
 namespace Jefferson49\Webtrees\Module\WebtreesApi\Http\Middleware;
 
 use Fig\Http\Message\StatusCodeInterface;
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Session;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\Webtrees;
 use Jefferson49\Webtrees\Helpers\Functions;
 use Jefferson49\Webtrees\Log\CustomModuleLog;
 use Jefferson49\Webtrees\Log\CustomModuleLogInterface;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\ScopeRepository;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\TestApi;
 use Jefferson49\Webtrees\Module\WebtreesApi\WebtreesApi;
 use League\OAuth2\Server\ResourceServer;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -72,6 +75,36 @@ class OAuth2Authorization implements MiddlewareInterface
 
         try {
             $request = $resource_server->validateAuthenticatedRequest($request);
+
+            $scopes     = $request->getAttribute('oauth_scopes', []);
+            $is_swagger = in_array(ScopeRepository::SCOPE_SWAGGER, $scopes, true);
+            $client_id  = $request->getAttribute('oauth_client_id');
+
+            if (in_array('swagger', $scopes, true) || ($client_id === TestApi::CLIENT_ID && !$is_swagger)) {
+                throw OAuthServerException::accessDenied('Legacy Swagger tokens are no longer accepted');
+            }
+
+            if ($is_swagger) {
+                $token_id = $request->getAttribute('oauth_access_token_id');
+                $tokens = Session::get(TestApi::SESSION_TOKENS, []);
+                $binding = is_string($token_id) && is_array($tokens) ? ($tokens[$token_id] ?? null) : null;
+                $user = Auth::user();
+
+                if ($client_id !== TestApi::CLIENT_ID || !Auth::isAdmin($user)
+                    || !is_array($binding) || ($binding['user_id'] ?? null) !== $user->id()
+                    || ($binding['expires'] ?? 0) <= time()) {
+                    throw OAuthServerException::accessDenied('Swagger session is no longer valid');
+                }
+
+                if (!in_array($request->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+                    $csrf_token = Session::get('CSRF_TOKEN');
+                    $provided_token = $request->getHeaderLine('X-CSRF-TOKEN');
+
+                    if (!is_string($csrf_token) || $provided_token === '' || !hash_equals($csrf_token, $provided_token)) {
+                        return api_response('Invalid CSRF token', StatusCodeInterface::STATUS_FORBIDDEN);
+                    }
+                }
+            }
         } catch (OAuthServerException $exception) {
 
             // Log error
