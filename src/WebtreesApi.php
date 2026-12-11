@@ -104,6 +104,8 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\MediaUploadValidator
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\ClientRepository;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\ScopeRepository;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\AccessTokenRepository;
+use League\Flysystem\FilesystemReader;
+use League\Flysystem\StorageAttributes;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Grant\ClientCredentialsGrant;
 use League\OAuth2\Server\ResourceServer;
@@ -435,6 +437,16 @@ class WebtreesApi extends AbstractModule implements
         $media_upload_ext_options      = $this->getMediaUploadExtensionOptions($media_upload_allowed_exts);
         $media_upload_max_file_size_mb = (int) $this->getPreference(self::PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB, (string) self::DEFAULT_MEDIA_UPLOAD_MAX_FILE_SIZE_MB);
 
+        $php_max_upload_filesize = '';
+        try {
+            /** @var MediaFileService $media_file_service */
+            $media_file_service      = Registry::container()->get(MediaFileService::class);
+            $php_max_upload_filesize = $media_file_service->maxUploadFilesize();
+        }
+        catch (Throwable) {
+            $php_max_upload_filesize = '';
+        }
+
         return $this->viewResponse(
             self::viewsNamespace() . '::settings',
             [
@@ -464,6 +476,7 @@ class WebtreesApi extends AbstractModule implements
                 'media_upload_allowed_extensions' => $media_upload_allowed_exts,
                 'media_upload_extension_options'  => $media_upload_ext_options,
                 'media_upload_max_file_size_mb'   => $media_upload_max_file_size_mb,
+                'php_max_upload_filesize'         => $php_max_upload_filesize,
                 'debugging_activated'         => boolval($this->getPreference(self::PREF_DEBUGGING_ACTIVATED, '0')),
             ]
         );
@@ -608,6 +621,8 @@ class WebtreesApi extends AbstractModule implements
 
     /**
      * Build selectable options (value => label) for the allowed media upload folders control.
+     * Lists tree-wide options (* and .) plus top-level media folders per tree (subfolders of
+     * selected folders are permitted automatically; deeper/custom paths can be typed directly).
      *
      * @param array<string> $selected_entries
      *
@@ -620,32 +635,44 @@ class WebtreesApi extends AbstractModule implements
         try {
             /** @var TreeService $tree_service */
             $tree_service = Registry::container()->get(TreeService::class);
-            /** @var MediaFileService $media_file_service */
-            $media_file_service = Registry::container()->get(MediaFileService::class);
+            $trees        = $tree_service->all();
 
-            foreach ($tree_service->all() as $tree) {
+            // Cache top-level folders per unique media_folder so shared media directories are only scanned once
+            $top_level_cache = [];
+
+            foreach ($trees as $tree) {
                 $tree_name  = $tree->name();
                 $tree_label = $tree->title() . ' (' . $tree_name . ')';
 
                 $options[$tree_name . ':*'] = $tree_label . ' — ' . I18N::translate('all folders');
                 $options[$tree_name . ':.'] = $tree_label . ' — ' . I18N::translate('media root only');
 
-                try {
-                    $folders = [];
-                    foreach ($media_file_service->mediaFolders($tree) as $folder) {
-                        $normalized = trim(strtr((string) $folder, ['\\' => '/']), '/');
-                        if ($normalized !== '') {
-                            $folders[] = $normalized;
-                        }
-                    }
-                    sort($folders);
+                $media_folder_key = MediaUploadValidator::getTreeMediaFolder($tree);
 
-                    foreach ($folders as $folder) {
-                        $options[$tree_name . ':' . $folder] = $tree_label . ' — ' . $folder;
+                if (!isset($top_level_cache[$media_folder_key])) {
+                    $folders = [];
+                    try {
+                        $listing = $tree->mediaFilesystem()->listContents('', FilesystemReader::LIST_SHALLOW);
+                        foreach ($listing as $attributes) {
+                            if (!$attributes instanceof StorageAttributes || !$attributes->isDir()) {
+                                continue;
+                            }
+
+                            $normalized = trim(strtr($attributes->path(), ['\\' => '/']), '/');
+                            if ($normalized !== '' && !MediaUploadValidator::isIgnoredPath($normalized)) {
+                                $folders[] = $normalized;
+                            }
+                        }
+                        sort($folders);
                     }
+                    catch (Throwable) {
+                        // Ignore unreadable media filesystems when rendering admin settings
+                    }
+                    $top_level_cache[$media_folder_key] = $folders;
                 }
-                catch (Throwable) {
-                    // Ignore unreadable media filesystems when rendering admin settings
+
+                foreach ($top_level_cache[$media_folder_key] as $folder) {
+                    $options[$tree_name . ':' . $folder] = $tree_label . ' — ' . $folder;
                 }
             }
         }

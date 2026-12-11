@@ -337,14 +337,7 @@ class UploadMediaFile implements RequestHandlerInterface
 
             // Never overwrite existing files: idempotent 200 if identical SHA-256, otherwise 409 Conflict
             if ($media_filesystem->fileExists($target_path)) {
-                $existing_stream = $media_filesystem->readStream($target_path);
-                try {
-                    $existing_measured = MediaUploadValidator::hashAndMeasureStream($existing_stream);
-                } finally {
-                    if (is_resource($existing_stream)) {
-                        fclose($existing_stream);
-                    }
-                }
+                $existing_measured = MediaUploadValidator::hashAndMeasureFilesystemFile($media_filesystem, $target_path);
 
                 if (hash_equals($existing_measured['sha256'], $actual_sha)) {
                     return api_response(

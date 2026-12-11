@@ -53,6 +53,7 @@ use function e;
  * @var array<string>         $media_upload_allowed_extensions
  * @var array<string, string> $media_upload_extension_options
  * @var int                   $media_upload_max_file_size_mb
+ * @var string                $php_max_upload_filesize
  * @var bool   $debugging_activated
 */
 
@@ -193,12 +194,11 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 							'id'       => 'media_upload_allowed_folders',
 							'selected' => $media_upload_allowed_folders,
 							'options'  => $media_upload_folder_options,
-							'class'    => 'tom-select',
 						])
 					?>
 				</div>
 				<div class="form-text">
-					<?= I18N::translate('Optional list of allowed target folders per tree (subfolders of selected folders are also allowed). Choose "media root only" to allow uploads directly into a tree media directory, "all folders" for the whole tree, or leave empty to allow uploads to any folder in any tree.'); ?>
+					<?= I18N::translate('Optional list of allowed target folders per tree (subfolders of selected folders are also allowed; deeper or new paths like "treename:folder/subfolder" can be typed directly). Choose "media root only" to allow uploads directly into a tree media directory, "all folders" for the whole tree, or leave empty to allow uploads to any folder in any tree.'); ?>
 				</div>
 			</div>
 		</div>
@@ -229,7 +229,10 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 			<div class="col-sm-9">
 				<input class="form-control" type="number" min="1" max="512" id="media_upload_max_file_size_mb" name="<?= WebtreesApi::PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB ?>" value="<?= e((string) $media_upload_max_file_size_mb) ?>">
 				<div class="form-text">
-					<?= I18N::translate('Maximum size per uploaded file in MB (1–512). Effective limit is also bounded by PHP upload_max_filesize and post_max_size.'); ?>
+					<?= I18N::translate('Maximum size per uploaded file in MB (1–512). Effective limit is also bounded by PHP upload_max_filesize and post_max_size.') ?>
+					<?php if ($php_max_upload_filesize !== '') : ?>
+						<?= ' ' . I18N::translate('Current PHP upload limit: %s.', e($php_max_upload_filesize)) ?>
+					<?php endif ?>
 				</div>
 			</div>
 		</div>
@@ -575,6 +578,15 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 	document.querySelector('input[type="checkbox"][name="<?= WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA ?>"]')?.addEventListener('change', function (e) {
 		document.getElementById('media_upload_settings').style.display = e.currentTarget.checked ? '' : 'none';
 	});
+
+	const allowedFoldersSelect = document.getElementById('media_upload_allowed_folders');
+	if (allowedFoldersSelect && typeof TomSelect !== 'undefined' && !allowedFoldersSelect.tomselect) {
+		new TomSelect(allowedFoldersSelect, {
+			plugins: ['caret_position', 'remove_button'],
+			maxOptions: null,
+			create: true,
+		});
+	}
 </script>
 <?php View::endpush() ?>
 <?= view('modals/ajax') ?>

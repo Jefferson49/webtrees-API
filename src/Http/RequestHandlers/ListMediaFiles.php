@@ -35,7 +35,9 @@ namespace Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers;
 use Fig\Http\Message\StatusCodeInterface;
 use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Services\MediaFileService;
+use Fisharebest\Webtrees\Services\SearchService;
 use Fisharebest\Webtrees\Services\TreeService;
+use Fisharebest\Webtrees\Tree;
 use Fisharebest\Webtrees\Validator;
 use Jefferson49\Webtrees\Authorization\Auth;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Parameter\Tree as TreeParameter;
@@ -47,7 +49,6 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\Response\Response406;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Response\Response429;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Response\Response500;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\MediaFileListItem;
-use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\CheckAccess;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\MediaUploadValidator;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\QueryParamValidator;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\ScopeRepository;
@@ -64,13 +65,16 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 use Throwable;
 
-use function array_flip;
 use function array_intersect;
-use function fclose;
-use function is_resource;
+use function boolval;
+use function ltrim;
 use function str_contains;
+use function str_ends_with;
+use function str_starts_with;
 use function strcmp;
+use function strlen;
 use function strrpos;
+use function strtr;
 use function substr;
 use function usort;
 
@@ -81,13 +85,18 @@ class ListMediaFiles implements RequestHandlerInterface
 {
     private TreeService      $tree_service;
     private MediaFileService $media_file_service;
+    private SearchService    $search_service;
 
-    public const string METHOD_DESCRIPTION = 'List or check existing media files in a tree media directory.';
+    public const string METHOD_DESCRIPTION = 'List or check existing media files belonging to a tree (or unused files in allowed upload folders).';
 
-    public function __construct(TreeService $tree_service, MediaFileService $media_file_service)
-    {
+    public function __construct(
+        TreeService $tree_service,
+        MediaFileService $media_file_service,
+        SearchService $search_service
+    ) {
         $this->tree_service       = $tree_service;
         $this->media_file_service = $media_file_service;
+        $this->search_service     = $search_service;
     }
 
     #[OA\Get(
@@ -144,7 +153,7 @@ class ListMediaFiles implements RequestHandlerInterface
             new OA\Parameter(
                 name: 'unused_only',
                 in: 'query',
-                description: 'If true, only return media files on disk that are not linked to any OBJE record in the tree. Defaults to false.',
+                description: 'If false (default), return media files linked to visible OBJE records in the tree. If true, return media files on disk that are not linked to any OBJE record in any tree (requires api_write_media scope and editor rights; restricted to allowed upload folders).',
                 required: false,
                 schema: new OA\Schema(
                     type: 'boolean',
@@ -247,23 +256,13 @@ class ListMediaFiles implements RequestHandlerInterface
         $tree   = $this->tree_service->all()->get($tree_name);
         $scopes = Validator::attributes($request)->array('oauth_scopes');
 
-        $has_read_member = !empty(array_intersect($scopes, [ScopeRepository::SCOPE_API_READ_MEMBER]));
+        /** @var WebtreesApi $webtrees_api */
+        $webtrees_api          = Registry::container()->get(WebtreesApi::class);
+        $allow_api_write_media = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, '0'));
+        $allowed_folders_pref  = $webtrees_api->getPreference(WebtreesApi::PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS, '');
 
-        // Enforce tree-level permissions
-        if ($has_read_member) {
-            if (!Auth::isMember($tree)) {
-                return api_response(
-                    'Insufficient permissions: API user is not a member of the tree.',
-                    StatusCodeInterface::STATUS_FORBIDDEN
-                );
-            }
-        } else {
-            // Caller only has api_write_media: enforce editor write access + allowed folder restriction
-            $write_access = CheckAccess::checkUserWriteAccess($tree);
-            if ($write_access->getStatusCode() !== StatusCodeInterface::STATUS_OK) {
-                return $write_access;
-            }
-        }
+        $has_read_member = !empty(array_intersect($scopes, [ScopeRepository::SCOPE_API_READ_MEMBER]));
+        $has_write_media = $allow_api_write_media && !empty(array_intersect($scopes, [ScopeRepository::SCOPE_API_WRITE_MEDIA]));
 
         // Validate booleans
         foreach ([
@@ -283,6 +282,43 @@ class ListMediaFiles implements RequestHandlerInterface
         $include_sha256 = $include_sha256_raw === 'true';
         $unused_only    = $unused_only_raw === 'true';
 
+        // Enforce scope and tree-level read/editor permissions (no write-only auto-accept/moderator checks on GET)
+        if ($unused_only) {
+            if (!$has_write_media) {
+                return api_response(
+                    'Insufficient permissions: Listing unused media files requires the "api_write_media" scope.',
+                    StatusCodeInterface::STATUS_FORBIDDEN
+                );
+            }
+
+            if (!Auth::isEditor($tree)) {
+                return api_response(
+                    'Insufficient permissions: API user does not have editor rights for the tree.',
+                    StatusCodeInterface::STATUS_FORBIDDEN
+                );
+            }
+
+            $enforce_allowed_folders = true;
+        } elseif ($has_read_member) {
+            if (!Auth::isMember($tree)) {
+                return api_response(
+                    'Insufficient permissions: API user is not a member of the tree.',
+                    StatusCodeInterface::STATUS_FORBIDDEN
+                );
+            }
+
+            $enforce_allowed_folders = false;
+        } else {
+            if (!Auth::isEditor($tree)) {
+                return api_response(
+                    'Insufficient permissions: API user does not have editor rights for the tree.',
+                    StatusCodeInterface::STATUS_FORBIDDEN
+                );
+            }
+
+            $enforce_allowed_folders = true;
+        }
+
         // Validate folder
         $folder_check = MediaUploadValidator::normalizeAndValidateFolder($folder_raw);
         if (!$folder_check['ok']) {
@@ -290,97 +326,142 @@ class ListMediaFiles implements RequestHandlerInterface
         }
         $folder = $folder_check['folder'];
 
-        /** @var WebtreesApi $webtrees_api */
-        $webtrees_api         = Registry::container()->get(WebtreesApi::class);
-        $allowed_folders_pref = $webtrees_api->getPreference(WebtreesApi::PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS, '');
-
-        // If caller does NOT have api_read_member, restrict listing to allowed upload folders
-        if (!$has_read_member && !MediaUploadValidator::isFolderAllowed($folder, $allowed_folders_pref, $tree->name())) {
-            return api_response(
-                'Insufficient permissions: Folder "' . ($folder === '' ? '.' : $folder) . '" is outside the allowed media upload folders.',
-                StatusCodeInterface::STATUS_FORBIDDEN
-            );
-        }
-
-        $media_filesystem = $tree->mediaFilesystem();
-        $unused_lookup    = $unused_only ? array_flip($this->media_file_service->unusedFiles($tree)) : null;
-
-        // Fast single-file existence & checksum check mode
+        // Validate optional filename
+        $filename = '';
         if ($filename_raw !== '') {
             $filename_check = MediaUploadValidator::normalizeAndValidateFilename($filename_raw);
             if (!$filename_check['ok']) {
                 return api_response($filename_check['error'], StatusCodeInterface::STATUS_BAD_REQUEST);
             }
+            $filename = $filename_check['filename'];
+        }
 
-            $target_path = ($folder !== '' ? $folder . '/' : '') . $filename_check['filename'];
+        // Enforce allowed folders restriction for api_write_media / unused_only access
+        $scan_roots = [$folder];
+        if ($enforce_allowed_folders) {
+            if ($filename !== '') {
+                if (!MediaUploadValidator::isFolderAllowed($folder, $allowed_folders_pref, $tree->name())) {
+                    return api_response(
+                        'Insufficient permissions: Folder "' . ($folder === '' ? '.' : $folder) . '" is outside the allowed media upload folders.',
+                        StatusCodeInterface::STATUS_FORBIDDEN
+                    );
+                }
+            } else {
+                $scan_roots = MediaUploadValidator::resolveAllowedScanRoots($folder, $recursive, $allowed_folders_pref, $tree->name());
+                if ($scan_roots === null) {
+                    return api_response(
+                        'Insufficient permissions: Folder "' . ($folder === '' ? '.' : $folder) . '" is outside the allowed media upload folders.',
+                        StatusCodeInterface::STATUS_FORBIDDEN
+                    );
+                }
+            }
+        }
 
-            if (!$media_filesystem->fileExists($target_path)) {
+        $media_filesystem = $tree->mediaFilesystem();
+
+        if ($unused_only) {
+            return $this->listUnusedMediaFiles(
+                $tree,
+                $media_filesystem,
+                $folder,
+                $filename,
+                $recursive,
+                $include_sha256,
+                $allowed_folders_pref,
+                $scan_roots
+            );
+        }
+
+        return $this->listTreeMediaFiles(
+            $tree,
+            $media_filesystem,
+            $folder,
+            $filename,
+            $recursive,
+            $include_sha256,
+            $enforce_allowed_folders,
+            $allowed_folders_pref
+        );
+    }
+
+    /**
+     * List or check media files that belong to visible OBJE records of the tree.
+     *
+     * @param Tree               $tree
+     * @param FilesystemOperator $media_filesystem
+     * @param string             $folder
+     * @param string             $filename
+     * @param bool               $recursive
+     * @param bool               $include_sha256
+     * @param bool               $enforce_allowed_folders
+     * @param string             $allowed_folders_pref
+     *
+     * @return ResponseInterface
+     */
+    private function listTreeMediaFiles(
+        Tree $tree,
+        FilesystemOperator $media_filesystem,
+        string $folder,
+        string $filename,
+        bool $recursive,
+        bool $include_sha256,
+        bool $enforce_allowed_folders,
+        string $allowed_folders_pref
+    ): ResponseInterface {
+        $search_terms = $filename !== '' ? [$filename] : [];
+        $tree_paths   = $this->getAccessibleTreeMediaPaths($tree, $search_terms);
+
+        // Fast single-file existence & checksum check mode
+        if ($filename !== '') {
+            $target_path = ($folder !== '' ? $folder . '/' : '') . $filename;
+
+            if (
+                MediaUploadValidator::isIgnoredPath($target_path)
+                || !isset($tree_paths[$target_path])
+                || !$media_filesystem->fileExists($target_path)
+            ) {
                 return api_response(['files' => []], StatusCodeInterface::STATUS_OK);
             }
-
-            if ($unused_lookup !== null && !isset($unused_lookup[$target_path])) {
-                return api_response(['files' => []], StatusCodeInterface::STATUS_OK);
-            }
-
-            $size          = $media_filesystem->fileSize($target_path);
-            $last_modified = null;
-            try {
-                $last_modified = $media_filesystem->lastModified($target_path);
-            }
-            catch (FilesystemException) {
-                $last_modified = null;
-            }
-
-            $sha256 = $include_sha256 ? $this->computeFilesystemFileSha256($media_filesystem, $target_path) : null;
 
             return api_response(
-                ['files' => [new MediaFileListItem($target_path, $size, $last_modified, $sha256)]],
+                ['files' => [$this->buildMediaFileListItem($media_filesystem, $target_path, $include_sha256)]],
                 StatusCodeInterface::STATUS_OK
             );
         }
 
-        // Directory listing mode
         $items = [];
 
-        try {
-            $listing = $media_filesystem->listContents(
-                $folder,
-                $recursive ? FilesystemReader::LIST_DEEP : FilesystemReader::LIST_SHALLOW
-            );
+        foreach ($tree_paths as $path => $_) {
+            $dir = str_contains($path, '/') ? substr($path, 0, (int) strrpos($path, '/')) : '';
 
-            foreach ($listing as $attributes) {
-                if (!$attributes instanceof StorageAttributes || !$attributes->isFile()) {
+            if ($folder === '') {
+                if (!$recursive && $dir !== '') {
                     continue;
                 }
-
-                $path = $attributes->path();
-
-                if (MediaUploadValidator::isIgnoredPath($path)) {
-                    continue;
-                }
-
-                // Filter to allowed folders if caller only has api_write_media
-                if (!$has_read_member) {
-                    $dir = str_contains($path, '/') ? substr($path, 0, (int) strrpos($path, '/')) : '';
-                    if (!MediaUploadValidator::isFolderAllowed($dir, $allowed_folders_pref, $tree->name())) {
+            } else {
+                if ($recursive) {
+                    if ($dir !== $folder && !str_starts_with($dir, $folder . '/')) {
                         continue;
                     }
-                }
-
-                if ($unused_lookup !== null && !isset($unused_lookup[$path])) {
+                } elseif ($dir !== $folder) {
                     continue;
                 }
-
-                $size          = $attributes instanceof FileAttributes ? ($attributes->fileSize() ?? 0) : 0;
-                $last_modified = $attributes instanceof FileAttributes ? $attributes->lastModified() : null;
-                $sha256        = $include_sha256 ? $this->computeFilesystemFileSha256($media_filesystem, $path) : null;
-
-                $items[] = new MediaFileListItem($path, $size, $last_modified, $sha256);
             }
-        }
-        catch (FilesystemException) {
-            // Non-existent subfolder returns empty list
-            $items = [];
+
+            if ($enforce_allowed_folders && !MediaUploadValidator::isFolderAllowed($dir, $allowed_folders_pref, $tree->name())) {
+                continue;
+            }
+
+            try {
+                if (!$media_filesystem->fileExists($path)) {
+                    continue;
+                }
+            }
+            catch (FilesystemException) {
+                continue;
+            }
+
+            $items[] = $this->buildMediaFileListItem($media_filesystem, $path, $include_sha256);
         }
 
         usort($items, static fn (MediaFileListItem $a, MediaFileListItem $b): int => strcmp($a->path, $b->path));
@@ -389,22 +470,199 @@ class ListMediaFiles implements RequestHandlerInterface
     }
 
     /**
-     * Compute SHA-256 of a file stored in a Flysystem operator via streaming.
+     * List or check media files on disk that are not linked to any OBJE record in any tree.
      *
-     * @param FilesystemOperator $filesystem
-     * @param string             $path
+     * @param Tree               $tree
+     * @param FilesystemOperator $media_filesystem
+     * @param string             $folder
+     * @param string             $filename
+     * @param bool               $recursive
+     * @param bool               $include_sha256
+     * @param string             $allowed_folders_pref
+     * @param array<string>      $scan_roots
      *
-     * @return string
+     * @return ResponseInterface
      */
-    private function computeFilesystemFileSha256(FilesystemOperator $filesystem, string $path): string
-    {
-        $stream = $filesystem->readStream($path);
-        try {
-            return MediaUploadValidator::hashAndMeasureStream($stream)['sha256'];
-        } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
+    private function listUnusedMediaFiles(
+        Tree $tree,
+        FilesystemOperator $media_filesystem,
+        string $folder,
+        string $filename,
+        bool $recursive,
+        bool $include_sha256,
+        string $allowed_folders_pref,
+        array $scan_roots
+    ): ResponseInterface {
+        $used_in_any_tree = $this->getAllDatabaseMediaPathsForTreeFilesystem($tree);
+
+        // Fast single-file check mode
+        if ($filename !== '') {
+            $target_path = ($folder !== '' ? $folder . '/' : '') . $filename;
+
+            if (
+                MediaUploadValidator::isIgnoredPath($target_path)
+                || isset($used_in_any_tree[$target_path])
+                || !$media_filesystem->fileExists($target_path)
+            ) {
+                return api_response(['files' => []], StatusCodeInterface::STATUS_OK);
+            }
+
+            return api_response(
+                ['files' => [$this->buildMediaFileListItem($media_filesystem, $target_path, $include_sha256)]],
+                StatusCodeInterface::STATUS_OK
+            );
+        }
+
+        // Directory listing mode across allowed scan roots
+        $items      = [];
+        $seen_paths = [];
+
+        foreach ($scan_roots as $scan_root) {
+            try {
+                $listing = $media_filesystem->listContents(
+                    $scan_root,
+                    $recursive ? FilesystemReader::LIST_DEEP : FilesystemReader::LIST_SHALLOW
+                );
+
+                foreach ($listing as $attributes) {
+                    if (!$attributes instanceof StorageAttributes || !$attributes->isFile()) {
+                        continue;
+                    }
+
+                    $path = $attributes->path();
+
+                    if (isset($seen_paths[$path]) || MediaUploadValidator::isIgnoredPath($path)) {
+                        continue;
+                    }
+
+                    $dir = str_contains($path, '/') ? substr($path, 0, (int) strrpos($path, '/')) : '';
+                    if (!MediaUploadValidator::isFolderAllowed($dir, $allowed_folders_pref, $tree->name())) {
+                        continue;
+                    }
+
+                    if (isset($used_in_any_tree[$path])) {
+                        continue;
+                    }
+
+                    $seen_paths[$path] = true;
+
+                    $size          = $attributes instanceof FileAttributes ? ($attributes->fileSize() ?? 0) : 0;
+                    $last_modified = $attributes instanceof FileAttributes ? $attributes->lastModified() : null;
+                    $sha256        = $include_sha256 ? MediaUploadValidator::hashAndMeasureFilesystemFile($media_filesystem, $path)['sha256'] : null;
+
+                    $items[] = new MediaFileListItem($path, $size, $last_modified, $sha256);
+                }
+            }
+            catch (FilesystemException) {
+                // Non-existent subfolder returns empty list for this root
             }
         }
+
+        usort($items, static fn (MediaFileListItem $a, MediaFileListItem $b): int => strcmp($a->path, $b->path));
+
+        return api_response(['files' => $items], StatusCodeInterface::STATUS_OK);
+    }
+
+    /**
+     * Collect normalized relative paths of local media files belonging to visible OBJE records in the tree.
+     *
+     * @param Tree          $tree
+     * @param array<string> $search_terms
+     *
+     * @return array<string, true>
+     */
+    private function getAccessibleTreeMediaPaths(Tree $tree, array $search_terms = []): array
+    {
+        $paths         = [];
+        $media_records = $this->search_service->searchMedia([$tree], $search_terms);
+
+        foreach ($media_records as $media) {
+            foreach ($media->mediaFiles() as $media_file) {
+                if ($media_file->isExternal()) {
+                    continue;
+                }
+
+                $path = ltrim(strtr($media_file->filename(), ['\\' => '/']), '/');
+                if ($path === '' || MediaUploadValidator::isIgnoredPath($path)) {
+                    continue;
+                }
+
+                $paths[$path] = true;
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Collect normalized relative paths (within the tree's media filesystem) of all files referenced
+     * in the database by any tree, so files belonging to other trees are never treated as unused.
+     *
+     * @param Tree $tree
+     *
+     * @return array<string, true>
+     */
+    private function getAllDatabaseMediaPathsForTreeFilesystem(Tree $tree): array
+    {
+        $tree_media_folder = MediaUploadValidator::getTreeMediaFolder($tree);
+
+        $normalized_prefix = strtr($tree_media_folder, ['\\' => '/']);
+        if ($normalized_prefix !== '' && !str_ends_with($normalized_prefix, '/')) {
+            $normalized_prefix .= '/';
+        }
+
+        $prefix_length = strlen($normalized_prefix);
+        $used_paths    = [];
+
+        foreach ($this->media_file_service->allFilesInDatabase($normalized_prefix, true) as $db_path) {
+            $normalized_db_path = strtr((string) $db_path, ['\\' => '/']);
+            if ($prefix_length > 0 && str_starts_with($normalized_db_path, $normalized_prefix)) {
+                $relative = substr($normalized_db_path, $prefix_length);
+            } else {
+                $relative = $normalized_db_path;
+            }
+
+            $relative = ltrim($relative, '/');
+            if ($relative !== '') {
+                $used_paths[$relative] = true;
+            }
+        }
+
+        return $used_paths;
+    }
+
+    /**
+     * Build a MediaFileListItem for a single existing file path in a Flysystem operator.
+     *
+     * @param FilesystemOperator $media_filesystem
+     * @param string             $path
+     * @param bool               $include_sha256
+     *
+     * @return MediaFileListItem
+     */
+    private function buildMediaFileListItem(
+        FilesystemOperator $media_filesystem,
+        string $path,
+        bool $include_sha256
+    ): MediaFileListItem {
+        $size = 0;
+        try {
+            $size = $media_filesystem->fileSize($path);
+        }
+        catch (FilesystemException) {
+            $size = 0;
+        }
+
+        $last_modified = null;
+        try {
+            $last_modified = $media_filesystem->lastModified($path);
+        }
+        catch (FilesystemException) {
+            $last_modified = null;
+        }
+
+        $sha256 = $include_sha256 ? MediaUploadValidator::hashAndMeasureFilesystemFile($media_filesystem, $path)['sha256'] : null;
+
+        return new MediaFileListItem($path, $size, $last_modified, $sha256);
     }
 }

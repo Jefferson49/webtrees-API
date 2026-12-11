@@ -1514,7 +1514,7 @@
                 "tags": [
                     "webtrees"
                 ],
-                "description": "List or check existing media files in a tree media directory.",
+                "description": "List or check existing media files belonging to a tree (or unused files in allowed upload folders).",
                 "operationId": "1e4f6b708c5740afb01d8cd35e6715ea",
                 "parameters": [
                     {
@@ -1565,7 +1565,7 @@
                     {
                         "name": "unused_only",
                         "in": "query",
-                        "description": "If true, only return media files on disk that are not linked to any OBJE record in the tree. Defaults to false.",
+                        "description": "If false (default), return media files linked to visible OBJE records in the tree. If true, return media files on disk that are not linked to any OBJE record in any tree (requires api_write_media scope and editor rights; restricted to allowed upload folders).",
                         "required": false,
                         "schema": {
                             "type": "boolean",
