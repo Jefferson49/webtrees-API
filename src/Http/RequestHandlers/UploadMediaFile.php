@@ -106,7 +106,6 @@ class UploadMediaFile implements RequestHandlerInterface
                             property: 'tree',
                             type: 'string',
                             description: 'The name of the tree.',
-                            example: 'mytree',
                         ),
                         new OA\Property(
                             property: 'file',
@@ -117,20 +116,17 @@ class UploadMediaFile implements RequestHandlerInterface
                         new OA\Property(
                             property: 'folder',
                             type: 'string',
-                            description: 'Optional target subfolder relative to the tree media directory (e.g. "documents/scans").',
-                            example: 'documents',
+                            description: 'Optional target subfolder relative to the tree\'s configured media folder (see media_directory in GET/get-trees, e.g. "documents/scans"; created automatically if it does not exist).',
                         ),
                         new OA\Property(
                             property: 'filename',
                             type: 'string',
                             description: 'Optional target filename (defaults to the uploaded client filename). Must not include directory separators.',
-                            example: 'birth-certificate-1890.jpg',
                         ),
                         new OA\Property(
                             property: 'sha256',
                             type: 'string',
                             description: 'Optional 64-character hex-encoded SHA-256 checksum to verify upload integrity.',
-                            example: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
                         ),
                     ],
                 ),
@@ -263,7 +259,7 @@ class UploadMediaFile implements RequestHandlerInterface
         // Check folder against configured allowlist
         if (!MediaUploadValidator::isFolderAllowed($folder, $allowed_folders_pref, $tree->name())) {
             return api_response(
-                'Insufficient permissions: Target folder "' . ($folder === '' ? '.' : $folder) . '" is not permitted by the media upload allowed folders setting.',
+                'Insufficient permissions: ' . ($folder === '' ? 'Tree media root' : 'Target folder "' . $folder . '"') . ' is not permitted by the allowed media folders setting.',
                 StatusCodeInterface::STATUS_FORBIDDEN
             );
         }

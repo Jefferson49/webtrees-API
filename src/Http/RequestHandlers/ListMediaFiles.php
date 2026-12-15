@@ -63,6 +63,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use DateTimeImmutable;
 use Throwable;
 
 use function array_intersect;
@@ -76,6 +77,7 @@ use function strlen;
 use function strrpos;
 use function strtr;
 use function substr;
+use function trim;
 use function usort;
 
 use function Jefferson49\Webtrees\Module\WebtreesApi\Helpers\api_response;
@@ -87,7 +89,7 @@ class ListMediaFiles implements RequestHandlerInterface
     private MediaFileService $media_file_service;
     private SearchService    $search_service;
 
-    public const string METHOD_DESCRIPTION = 'List or check existing media files belonging to a tree (or unused files in allowed upload folders).';
+    public const string METHOD_DESCRIPTION = 'List or check existing media files belonging to a tree (or unused files on disk). Restricted to configured allowed media folders when set.';
 
     public function __construct(
         TreeService $tree_service,
@@ -111,12 +113,11 @@ class ListMediaFiles implements RequestHandlerInterface
             new OA\Parameter(
                 name: 'folder',
                 in: 'query',
-                description: 'Optional subfolder relative to the tree media directory.',
+                description: 'Optional subfolder relative to the tree\'s configured media folder (see media_directory in GET/get-trees).',
                 required: false,
                 schema: new OA\Schema(
                     type: 'string',
                     maxLength: 512,
-                    example: 'documents',
                 ),
             ),
             new OA\Parameter(
@@ -127,7 +128,6 @@ class ListMediaFiles implements RequestHandlerInterface
                 schema: new OA\Schema(
                     type: 'string',
                     maxLength: 255,
-                    example: 'birth-certificate-1890.jpg',
                 ),
             ),
             new OA\Parameter(
@@ -153,7 +153,7 @@ class ListMediaFiles implements RequestHandlerInterface
             new OA\Parameter(
                 name: 'unused_only',
                 in: 'query',
-                description: 'If false (default), return media files linked to visible OBJE records in the tree. If true, return media files on disk that are not linked to any OBJE record in any tree (requires api_write_media scope and editor rights; restricted to allowed upload folders).',
+                description: 'If false (default), return media files linked to visible OBJE records in the tree. If true, return media files on disk that are not linked to any OBJE record in any tree (requires api_write_media scope and editor rights).',
                 required: false,
                 schema: new OA\Schema(
                     type: 'boolean',
@@ -199,7 +199,7 @@ class ListMediaFiles implements RequestHandlerInterface
             ),
             new OA\Response(
                 response: '404',
-                description: 'Not found: Tree does not exist.',
+                description: 'Not found: Tree or requested folder does not exist.',
                 ref: Response404::class,
             ),
             new OA\Response(
@@ -297,8 +297,6 @@ class ListMediaFiles implements RequestHandlerInterface
                     StatusCodeInterface::STATUS_FORBIDDEN
                 );
             }
-
-            $enforce_allowed_folders = true;
         } elseif ($has_read_member) {
             if (!Auth::isMember($tree)) {
                 return api_response(
@@ -306,8 +304,6 @@ class ListMediaFiles implements RequestHandlerInterface
                     StatusCodeInterface::STATUS_FORBIDDEN
                 );
             }
-
-            $enforce_allowed_folders = false;
         } else {
             if (!Auth::isEditor($tree)) {
                 return api_response(
@@ -315,9 +311,10 @@ class ListMediaFiles implements RequestHandlerInterface
                     StatusCodeInterface::STATUS_FORBIDDEN
                 );
             }
-
-            $enforce_allowed_folders = true;
         }
+
+        // Apply configured allowed folders whenever media uploads are enabled and folders are restricted
+        $enforce_allowed_folders = $allow_api_write_media && trim($allowed_folders_pref) !== '';
 
         // Validate folder
         $folder_check = MediaUploadValidator::normalizeAndValidateFolder($folder_raw);
@@ -336,13 +333,13 @@ class ListMediaFiles implements RequestHandlerInterface
             $filename = $filename_check['filename'];
         }
 
-        // Enforce allowed folders restriction for api_write_media / unused_only access
+        // Enforce allowed folders restriction before probing the filesystem
         $scan_roots = [$folder];
         if ($enforce_allowed_folders) {
             if ($filename !== '') {
                 if (!MediaUploadValidator::isFolderAllowed($folder, $allowed_folders_pref, $tree->name())) {
                     return api_response(
-                        'Insufficient permissions: Folder "' . ($folder === '' ? '.' : $folder) . '" is outside the allowed media upload folders.',
+                        'Insufficient permissions: ' . ($folder === '' ? 'Tree media root' : 'Folder "' . $folder . '"') . ' is outside the allowed media folders.',
                         StatusCodeInterface::STATUS_FORBIDDEN
                     );
                 }
@@ -350,7 +347,7 @@ class ListMediaFiles implements RequestHandlerInterface
                 $scan_roots = MediaUploadValidator::resolveAllowedScanRoots($folder, $recursive, $allowed_folders_pref, $tree->name());
                 if ($scan_roots === null) {
                     return api_response(
-                        'Insufficient permissions: Folder "' . ($folder === '' ? '.' : $folder) . '" is outside the allowed media upload folders.',
+                        'Insufficient permissions: ' . ($folder === '' ? 'Tree media root' : 'Folder "' . $folder . '"') . ' is outside the allowed media folders.',
                         StatusCodeInterface::STATUS_FORBIDDEN
                     );
                 }
@@ -358,6 +355,23 @@ class ListMediaFiles implements RequestHandlerInterface
         }
 
         $media_filesystem = $tree->mediaFilesystem();
+
+        // Return 404 when an explicitly requested subfolder does not exist
+        if ($folder !== '') {
+            try {
+                $folder_exists = $media_filesystem->directoryExists($folder);
+            }
+            catch (FilesystemException) {
+                $folder_exists = false;
+            }
+
+            if (!$folder_exists) {
+                return api_response(
+                    'Not found: Folder "' . $folder . '" does not exist in the tree media directory.',
+                    StatusCodeInterface::STATUS_NOT_FOUND
+                );
+            }
+        }
 
         if ($unused_only) {
             return $this->listUnusedMediaFiles(
@@ -547,7 +561,7 @@ class ListMediaFiles implements RequestHandlerInterface
                     $seen_paths[$path] = true;
 
                     $size          = $attributes instanceof FileAttributes ? ($attributes->fileSize() ?? 0) : 0;
-                    $last_modified = $attributes instanceof FileAttributes ? $attributes->lastModified() : null;
+                    $last_modified = $this->formatLastModified($attributes instanceof FileAttributes ? $attributes->lastModified() : null);
                     $sha256        = $include_sha256 ? MediaUploadValidator::hashAndMeasureFilesystemFile($media_filesystem, $path)['sha256'] : null;
 
                     $items[] = new MediaFileListItem($path, $size, $last_modified, $sha256);
@@ -655,7 +669,7 @@ class ListMediaFiles implements RequestHandlerInterface
 
         $last_modified = null;
         try {
-            $last_modified = $media_filesystem->lastModified($path);
+            $last_modified = $this->formatLastModified($media_filesystem->lastModified($path));
         }
         catch (FilesystemException) {
             $last_modified = null;
@@ -664,5 +678,21 @@ class ListMediaFiles implements RequestHandlerInterface
         $sha256 = $include_sha256 ? MediaUploadValidator::hashAndMeasureFilesystemFile($media_filesystem, $path)['sha256'] : null;
 
         return new MediaFileListItem($path, $size, $last_modified, $sha256);
+    }
+
+    /**
+     * Format a Unix timestamp as an ISO 8601 UTC date-time string.
+     *
+     * @param int|null $timestamp
+     *
+     * @return string|null
+     */
+    private function formatLastModified(?int $timestamp): ?string
+    {
+        if ($timestamp === null) {
+            return null;
+        }
+
+        return (new DateTimeImmutable('@' . $timestamp))->format(DateTimeImmutable::ATOM);
     }
 }

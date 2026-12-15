@@ -185,7 +185,7 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 	<div id="media_upload_settings"<?= $allow_api_write_media ? '' : ' style="display:none;"' ?>>
 		<div class="row mb-3">
 			<label class="col-form-label col-sm-3" for="media_upload_allowed_folders">
-				<?= I18N::translate('Allowed folders for media uploads') ?>
+				<?= I18N::translate('Allowed folders for media uploads and listing') ?>
 			</label>
 			<div class="col-sm-9">
 				<div class="input-group">
@@ -198,7 +198,7 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 					?>
 				</div>
 				<div class="form-text">
-					<?= I18N::translate('Optional list of allowed target folders per tree (subfolders of selected folders are also allowed; deeper or new paths like "treename:folder/subfolder" can be typed directly). Choose "media root only" to allow uploads directly into a tree media directory, "all folders" for the whole tree, or leave empty to allow uploads to any folder in any tree.'); ?>
+					<?= I18N::translate('Optional list of allowed folders per tree for media uploads and listing; leave empty to allow all folders. Subfolders are included automatically, and custom paths (e.g. "tree:folder/subfolder") can be typed directly.'); ?>
 				</div>
 			</div>
 		</div>
@@ -583,6 +583,7 @@ if (version_compare(Webtrees::VERSION, '2.3', '>=')) {
 	if (allowedFoldersSelect && typeof TomSelect !== 'undefined' && !allowedFoldersSelect.tomselect) {
 		new TomSelect(allowedFoldersSelect, {
 			plugins: ['caret_position', 'remove_button'],
+			searchField: ['text', 'value'],
 			maxOptions: null,
 			create: true,
 		});

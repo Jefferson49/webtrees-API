@@ -50,7 +50,7 @@ class MediaFileListItem
     public function __construct(
         string $path,
         int $size,
-        ?int $last_modified = null,
+        ?string $last_modified = null,
         ?string $sha256 = null
     ) {
         $this->path          = $path;
@@ -77,12 +77,13 @@ class MediaFileListItem
 
     #[OA\Property(
         property: 'last_modified',
-        type: 'integer',
+        type: 'string',
+        format: 'date-time',
         nullable: true,
-        description: 'Unix timestamp of last modification, if provided by the filesystem',
-        example: 1733072400,
+        description: 'ISO 8601 timestamp (UTC) of last modification, if provided by the filesystem',
+        example: '2024-12-01T15:00:00+00:00',
     )]
-    public ?int $last_modified;
+    public ?string $last_modified;
 
     #[OA\Property(
         property: 'sha256',

@@ -1514,7 +1514,7 @@
                 "tags": [
                     "webtrees"
                 ],
-                "description": "List or check existing media files belonging to a tree (or unused files in allowed upload folders).",
+                "description": "List or check existing media files belonging to a tree (or unused files on disk). Restricted to configured allowed media folders when set.",
                 "operationId": "1e4f6b708c5740afb01d8cd35e6715ea",
                 "parameters": [
                     {
@@ -1523,12 +1523,11 @@
                     {
                         "name": "folder",
                         "in": "query",
-                        "description": "Optional subfolder relative to the tree media directory.",
+                        "description": "Optional subfolder relative to the tree's configured media folder (see media_directory in GET/get-trees).",
                         "required": false,
                         "schema": {
                             "type": "string",
-                            "maxLength": 512,
-                            "example": "documents"
+                            "maxLength": 512
                         }
                     },
                     {
@@ -1538,8 +1537,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
-                            "maxLength": 255,
-                            "example": "birth-certificate-1890.jpg"
+                            "maxLength": 255
                         }
                     },
                     {
@@ -1565,7 +1563,7 @@
                     {
                         "name": "unused_only",
                         "in": "query",
-                        "description": "If false (default), return media files linked to visible OBJE records in the tree. If true, return media files on disk that are not linked to any OBJE record in any tree (requires api_write_media scope and editor rights; restricted to allowed upload folders).",
+                        "description": "If false (default), return media files linked to visible OBJE records in the tree. If true, return media files on disk that are not linked to any OBJE record in any tree (requires api_write_media scope and editor rights).",
                         "required": false,
                         "schema": {
                             "type": "boolean",
@@ -1609,7 +1607,7 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/404",
-                        "description": "Not found: Tree does not exist."
+                        "description": "Not found: Tree or requested folder does not exist."
                     },
                     "406": {
                         "$ref": "#/components/responses/406",
@@ -2023,8 +2021,7 @@
                                 "properties": {
                                     "tree": {
                                         "description": "The name of the tree.",
-                                        "type": "string",
-                                        "example": "mytree"
+                                        "type": "string"
                                     },
                                     "file": {
                                         "description": "The media file to upload.",
@@ -2032,19 +2029,16 @@
                                         "format": "binary"
                                     },
                                     "folder": {
-                                        "description": "Optional target subfolder relative to the tree media directory (e.g. \"documents/scans\").",
-                                        "type": "string",
-                                        "example": "documents"
+                                        "description": "Optional target subfolder relative to the tree's configured media folder (see media_directory in GET/get-trees, e.g. \"documents/scans\"; created automatically if it does not exist).",
+                                        "type": "string"
                                     },
                                     "filename": {
                                         "description": "Optional target filename (defaults to the uploaded client filename). Must not include directory separators.",
-                                        "type": "string",
-                                        "example": "birth-certificate-1890.jpg"
+                                        "type": "string"
                                     },
                                     "sha256": {
                                         "description": "Optional 64-character hex-encoded SHA-256 checksum to verify upload integrity.",
-                                        "type": "string",
-                                        "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                        "type": "string"
                                     }
                                 },
                                 "type": "object"
@@ -2353,12 +2347,13 @@
                         "example": 245760
                     },
                     "last_modified": {
-                        "description": "Unix timestamp of last modification, if provided by the filesystem",
+                        "description": "ISO 8601 timestamp (UTC) of last modification, if provided by the filesystem",
                         "type": [
-                            "integer",
+                            "string",
                             "null"
                         ],
-                        "example": 1733072400
+                        "format": "date-time",
+                        "example": "2024-12-01T15:00:00+00:00"
                     },
                     "sha256": {
                         "description": "Lowercase hex-encoded SHA-256 checksum (populated when include_sha256=true)",

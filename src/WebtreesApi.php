@@ -637,7 +637,8 @@ class WebtreesApi extends AbstractModule implements
             $tree_service = Registry::container()->get(TreeService::class);
             $trees        = $tree_service->all();
 
-            // Cache top-level folders per unique media_folder so shared media directories are only scanned once
+            // Put tree-wide options (* and .) for all trees first so every tree is immediately visible
+            $folder_options  = [];
             $top_level_cache = [];
 
             foreach ($trees as $tree) {
@@ -672,9 +673,11 @@ class WebtreesApi extends AbstractModule implements
                 }
 
                 foreach ($top_level_cache[$media_folder_key] as $folder) {
-                    $options[$tree_name . ':' . $folder] = $tree_label . ' — ' . $folder;
+                    $folder_options[$tree_name . ':' . $folder] = $tree_label . ' — ' . $folder;
                 }
             }
+
+            $options += $folder_options;
         }
         catch (Throwable) {
             // Fallback if tree/media services are unavailable
