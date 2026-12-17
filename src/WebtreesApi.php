@@ -301,7 +301,7 @@ class WebtreesApi extends AbstractModule implements
         Functions::registerRoute(self::ROUTE_OAUTH_TOKEN_ENDPOINT, AccessToken::class, null, [RequireHttps::class, OAuth2Initialization::class, OAuth2AccessToken::class]);
 
         //Register the route for the Swagger UI
-        Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_TEST_API, TestApi::class, null, [AuthAdministrator::class]);
+        Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_TEST_API, TestApi::class, null, [RequireHttps::class, AuthAdministrator::class]);
 
         //Register the routes for API requests
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_GET_VERSION, WebtreesVersion::class, null, $api_middleware);

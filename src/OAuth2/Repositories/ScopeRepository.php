@@ -60,6 +60,7 @@ class ScopeRepository implements ScopeRepositoryInterface
     public const string SCOPE_API_EXPORT        = 'api_export';
     public const string SCOPE_API_TREES         = 'api_trees';
     public const string SCOPE_API_GEDBAS        = 'api_gedbas';
+    public const string SCOPE_SWAGGER           = 'swagger_ui';
     public const string SCOPE_MCP_READ_PRIVACY  = 'mcp_read_privacy';
     public const string SCOPE_MCP_READ_MEMBER   = 'mcp_read_member';
     public const string SCOPE_MCP_WRITE         = 'mcp_write';
@@ -90,7 +91,7 @@ class ScopeRepository implements ScopeRepositoryInterface
      */
     public function getScopeEntityByIdentifier(string $identifier): ScopeEntityInterface|null {
 
-        if (in_array($identifier, self::getScopeIdentifiers())) {
+        if ($identifier === self::SCOPE_SWAGGER || in_array($identifier, self::getScopeIdentifiers(), true)) {
             return new Scope($identifier);
         }
 

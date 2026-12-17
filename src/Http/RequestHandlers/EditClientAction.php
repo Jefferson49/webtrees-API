@@ -85,6 +85,10 @@ class EditClientAction implements RequestHandlerInterface
             $error = true;
             $message = I18N::translate('All fields are required. Client data rejected, because one of the provided client fields is empty.');
 		}
+        elseif ($client_identifier === TestApi::CLIENT_ID) {
+            $error = true;
+            $message = I18N::translate('The client identifier "swagger_ui" is reserved for Swagger UI, which is used for API testing in the module settings.');
+        }
         else {
             // If client already exists, remove existing client from repository
             if ($edit_client_action === self::EDIT_CLIENT_ACTION_EDIT) {

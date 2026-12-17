@@ -268,6 +268,7 @@ Example for an Apache rewrite rule:
 ### Test webtrees API with Swagger API User Interface
 + Select a technical user to specifiy the access rights to trees in webtrees (see description in the corresponding chapter)
 + Press the "**Test webtrees API**" button to open the Swagger API User Interface, see screenshot above.
++ After expiration of the Swagger API User Interface session, return to the module settings and open the API test again.
 
 ### OpenAPI JSON Description
 The API is described in a JSON file, which is compliant to the JSON format of the [OpenAPI specification](https://swagger.io/specification/).

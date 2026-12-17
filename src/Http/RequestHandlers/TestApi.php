@@ -33,9 +33,11 @@ declare(strict_types=1);
 namespace Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers;
 
 use Fig\Http\Message\RequestMethodInterface;
+use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\Http\ViewResponseTrait;
 use Fisharebest\Webtrees\I18N;
 use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Session;
 use Fisharebest\Webtrees\Validator;
 use Jefferson49\Webtrees\Helpers\ClassName;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Client;
@@ -56,6 +58,8 @@ class TestApi implements RequestHandlerInterface
 {
     use ViewResponseTrait;
 
+    public const string CLIENT_ID      = 'swagger_ui';
+    public const string SESSION_TOKENS = 'webtrees_api_swagger_tokens';
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
@@ -83,6 +87,7 @@ class TestApi implements RequestHandlerInterface
             new Scope(ScopeRepository::SCOPE_API_EXPORT),
             new Scope(ScopeRepository::SCOPE_API_TREES),
             new Scope(ScopeRepository::SCOPE_API_GEDBAS),
+            new Scope(ScopeRepository::SCOPE_SWAGGER),
         ];
 
         if (boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, '0'))) {
@@ -91,21 +96,32 @@ class TestApi implements RequestHandlerInterface
 
         $client = new Client(
             name:               'Swagger UI',
-            identifier:         'swagger_ui',
+            identifier:         self::CLIENT_ID,
             client_secret_hash: '',
             scopes:             $scopes,
             supported_grants:   [(new ClientCredentialsGrant())->getIdentifier()],
             technical_user_id:  (int) $webtrees_api->getPreference(WebtreesApi::PREF_SWAGGER_USER, (string) array_key_first(WebtreesApi::getUserList()))
         );
 
-        $access_token = $access_token_repository->getNewToken($client, $client->getScopes(), null, AccessTokenRepository::UNLIMITED_EXPIRATION_INTERVAL);
+        $access_token = $access_token_repository->getNewToken($client, $client->getScopes(), null, 'PT1H');
         $access_token->setPrivateKey(new CryptKey($webtrees_api->getKeyPath(true)));
+
+        $tokens = Session::get(self::SESSION_TOKENS, []);
+        $tokens = array_filter($tokens, static fn (array $binding): bool => $binding['expires'] > time());
+        $tokens[$access_token->getIdentifier()] = [
+            'user_id' => Auth::user()->id(),
+            'expires' => $access_token->getExpiryDateTime()->getTimestamp(),
+        ];
+        Session::put(self::SESSION_TOKENS, $tokens);
 
         return $this->viewResponse(WebtreesApi::viewsNamespace() . '::swagger', [
             'title'              => I18N::translate('Swagger UI'),
             'pretty_urls'        => $pretty_urls,
             'webtrees_api'       => Registry::container()->get(WebtreesApi::class),
             'webtrees_api_token' => $access_token->toString(),
-        ]);
+            'token_expires'      => $access_token->getExpiryDateTime()->getTimestamp(),
+            'csrf_token'         => Session::getCsrfToken(),
+            'api_url'            => $pretty_webtrees_api_url,
+        ])->withHeader('Cache-Control', 'no-store');
     }
 }
