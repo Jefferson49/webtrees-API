@@ -33,6 +33,7 @@ namespace Jefferson49\Webtrees\Module\WebtreesApi\Http\Middleware;
 
 use Fig\Http\Message\StatusCodeInterface;
 use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Registry;
 use Fisharebest\Webtrees\Validator;
 use Fisharebest\Webtrees\Webtrees;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\AddChildToFamily;
@@ -51,12 +52,14 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\GetRecord;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ImportTree;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkChildToFamily;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkSpouseToIndividual;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ListMediaFiles;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\MergeTrees;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ModifyRecord;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\RenumberXrefs;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\SearchGeneral;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\TestApi;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\Trees;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\UploadMediaFile;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\WebtreesVersion;
 use Jefferson49\Webtrees\Module\WebtreesApi\OAuth2\Repositories\ScopeRepository;
 use Jefferson49\Webtrees\Module\WebtreesApi\WebtreesApi;
@@ -65,6 +68,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+use function boolval;
 use function Jefferson49\Webtrees\Module\WebtreesApi\Helpers\api_response;
 
 
@@ -91,6 +95,14 @@ class ApiPermission implements MiddlewareInterface
         LinkChildToFamily::class,
         LinkSpouseToIndividual::class,
         ModifyRecord::class,
+    ];
+
+    public const array API_READ_MEDIA_HANDLERS = [
+        ListMediaFiles::class,
+    ];
+
+    public const array API_WRITE_MEDIA_HANDLERS = [
+        UploadMediaFile::class,
     ];
 
     public const array API_IMPORT_HANDLERS = [
@@ -133,12 +145,18 @@ class ApiPermission implements MiddlewareInterface
         $all_handlers = array_merge(
             self::API_READ_HANDLERS,
             self::API_WRITE_HANDLERS,
+            self::API_READ_MEDIA_HANDLERS,
+            self::API_WRITE_MEDIA_HANDLERS,
             self::API_IMPORT_HANDLERS,
             self::API_EXPORT_HANDLERS,
             self::API_TREES_HANDLERS,
             self::API_GEDBAS_HANDLERS,
             self::API_SWAGGER_UI_HANDLERS,
         );
+
+        /** @var WebtreesApi $webtrees_api */
+        $webtrees_api          = Registry::container()->get(WebtreesApi::class);
+        $allow_api_write_media = boolval($webtrees_api->getPreference(WebtreesApi::PREF_ALLOW_API_WRITE_MEDIA, '0'));
 
         // Check if requested handler is available
         $route_handler = version_compare(Webtrees::VERSION, '2.3', '>=') ? $route->controller : $route->handler;
@@ -163,6 +181,28 @@ class ApiPermission implements MiddlewareInterface
 
             return $handler->handle($request);
         }
+        elseif (in_array($route_handler, self::API_WRITE_MEDIA_HANDLERS)) {
+
+            if (!$allow_api_write_media) {
+                return api_response(
+                    'Insufficient permissions: Usage of the scope "api_write_media" is disabled in the webtrees API settings.',
+                    StatusCodeInterface::STATUS_FORBIDDEN
+                );
+            }
+
+            if (array_intersect($scopes, [ScopeRepository::SCOPE_API_WRITE_MEDIA])) {
+                return $handler->handle($request);
+            }
+        }
+        elseif (in_array($route_handler, self::API_READ_MEDIA_HANDLERS)) {
+
+            $has_read_member = !empty(array_intersect($scopes, [ScopeRepository::SCOPE_API_READ_MEMBER]));
+            $has_write_media = $allow_api_write_media && !empty(array_intersect($scopes, [ScopeRepository::SCOPE_API_WRITE_MEDIA]));
+
+            if ($has_read_member || $has_write_media) {
+                return $handler->handle($request);
+            }
+        }
         elseif (in_array($route_handler, self::API_IMPORT_HANDLERS) && array_intersect($scopes, [ScopeRepository::SCOPE_API_IMPORT])) {
 
             return $handler->handle($request);
@@ -185,7 +225,7 @@ class ApiPermission implements MiddlewareInterface
         return api_response($message, StatusCodeInterface::STATUS_FORBIDDEN)
             ->withHeader('WWW-Authenticate', WebtreesApi::getApiWwwAuthenticate(
                 $request,
-                array_keys(ScopeRepository::getScopeIdentifiers(true, false, false, false)),
+                array_keys(ScopeRepository::getScopeIdentifiers(true, false, false, false, $allow_api_write_media)),
                 'insufficient_scope',
                 $message
             ));

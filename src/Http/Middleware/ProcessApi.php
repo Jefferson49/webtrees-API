@@ -96,6 +96,14 @@ class ProcessApi implements MiddlewareInterface
                 RequestMethodInterface::METHOD_PUT,
             ])) {
 
+            // Preserve multipart/form-data POST requests (e.g. media file uploads) without JSON decoding;
+            // switch method to GET like other API POST routes to bypass webtrees' session-based CSRF check.
+            $content_type = strtolower($request->getHeaderLine('Content-Type'));
+            if ($request->getMethod() === RequestMethodInterface::METHOD_POST && str_starts_with($content_type, 'multipart/form-data')) {
+                $request = $request->withMethod(RequestMethodInterface::METHOD_GET);
+                return $handler->handle($request);
+            }
+
             $params  = $request->getQueryParams();
             $content = $request->getBody()->getContents();
             $body    = json_decode($content, true);
