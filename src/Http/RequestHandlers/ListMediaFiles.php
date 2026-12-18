@@ -118,6 +118,7 @@ class ListMediaFiles implements RequestHandlerInterface
                 schema: new OA\Schema(
                     type: 'string',
                     maxLength: 512,
+                    default: '',
                 ),
             ),
             new OA\Parameter(
@@ -128,6 +129,7 @@ class ListMediaFiles implements RequestHandlerInterface
                 schema: new OA\Schema(
                     type: 'string',
                     maxLength: 255,
+                    default: '',
                 ),
             ),
             new OA\Parameter(

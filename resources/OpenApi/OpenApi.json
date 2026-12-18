@@ -1527,6 +1527,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "default": "",
                             "maxLength": 512
                         }
                     },
@@ -1537,6 +1538,7 @@
                         "required": false,
                         "schema": {
                             "type": "string",
+                            "default": "",
                             "maxLength": 255
                         }
                     },
@@ -2021,24 +2023,29 @@
                                 "properties": {
                                     "tree": {
                                         "description": "The name of the tree.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "default": ""
                                     },
                                     "file": {
                                         "description": "The media file to upload.",
                                         "type": "string",
-                                        "format": "binary"
+                                        "format": "binary",
+                                        "default": ""
                                     },
                                     "folder": {
                                         "description": "Optional target subfolder relative to the tree's configured media folder (see media_directory in GET/get-trees, e.g. \"documents/scans\"; created automatically if it does not exist).",
-                                        "type": "string"
+                                        "type": "string",
+                                        "default": ""
                                     },
                                     "filename": {
                                         "description": "Optional target filename (defaults to the uploaded client filename). Must not include directory separators.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "default": ""
                                     },
                                     "sha256": {
                                         "description": "Optional 64-character hex-encoded SHA-256 checksum to verify upload integrity.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "default": ""
                                     }
                                 },
                                 "type": "object"

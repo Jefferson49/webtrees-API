@@ -47,6 +47,7 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\Response\Response413;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Response\Response429;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Response\Response500;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\MediaFileItem;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\Schema\TreeSchema;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\CheckAccess;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\MediaUploadValidator;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\Validation\QueryParamValidator;
@@ -106,26 +107,31 @@ class UploadMediaFile implements RequestHandlerInterface
                             property: 'tree',
                             type: 'string',
                             description: 'The name of the tree.',
+                            default: '',
                         ),
                         new OA\Property(
                             property: 'file',
                             type: 'string',
                             format: 'binary',
                             description: 'The media file to upload.',
+                            default: '',
                         ),
                         new OA\Property(
                             property: 'folder',
                             type: 'string',
+                            default: '',
                             description: 'Optional target subfolder relative to the tree\'s configured media folder (see media_directory in GET/get-trees, e.g. "documents/scans"; created automatically if it does not exist).',
                         ),
                         new OA\Property(
                             property: 'filename',
                             type: 'string',
+                            default: '',
                             description: 'Optional target filename (defaults to the uploaded client filename). Must not include directory separators.',
                         ),
                         new OA\Property(
                             property: 'sha256',
                             type: 'string',
+                            default: '',
                             description: 'Optional 64-character hex-encoded SHA-256 checksum to verify upload integrity.',
                         ),
                     ],
