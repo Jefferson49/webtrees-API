@@ -1012,7 +1012,7 @@
                         "description": "Unauthorized: Insufficient permissions."
                     },
                     "404": {
-                        "$ref": "Jefferson49\\Webtrees\\Module\\WebtreesApi\\Http\\RequestHandlers\\Gedbas\\Response404",
+                        "$ref": "#/components/responses/404",
                         "description": "Not found: The requested resource could not be found."
                     },
                     "406": {
