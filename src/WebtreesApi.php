@@ -229,35 +229,34 @@ class WebtreesApi extends AbstractModule implements
     public const string PATH_LIST_MEDIA_FILES     = 'list-media-files';
 
     //Prefences, Settings
-	public const string PREF_WEBTREES_API_TOKEN        = "webtrees_api_token";
-	public const string PREF_USE_HASH                  = "use_hash";
-    public const string PREF_USER_ID                   = 'user_id';
-    public const string USER_PREF_BEARER_HASH          = 'bearer_token_hash ';
-    public const string PREF_OAUTH2_CLIENTS            = 'oauth2_clients';
-    public const string PREF_ACCESS_TOKENS             = 'access_tokens';
-    public const string PREF_PATH_FOR_KEYS             = 'path_for_keys';
-    public const string PREF_ENCRYPTION_KEY            = 'encryption_key';
-    public const string PREF_SWAGGER_USER              = 'swagger_user';
-    public const string PREF_ALLOW_MCP_READ_MEMBER     = 'allow_mcp_read_member';
-    public const string PREF_ALLOW_API_WRITE_MEDIA     = 'allow_api_write_media';
+	public const string PREF_WEBTREES_API_TOKEN              = "webtrees_api_token";
+	public const string PREF_USE_HASH                        = "use_hash";
+    public const string PREF_USER_ID                         = 'user_id';
+    public const string USER_PREF_BEARER_HASH                = 'bearer_token_hash ';
+    public const string PREF_OAUTH2_CLIENTS                  = 'oauth2_clients';
+    public const string PREF_ACCESS_TOKENS                   = 'access_tokens';
+    public const string PREF_PATH_FOR_KEYS                   = 'path_for_keys';
+    public const string PREF_ENCRYPTION_KEY                  = 'encryption_key';
+    public const string PREF_SWAGGER_USER                    = 'swagger_user';
+    public const string PREF_ALLOW_MCP_READ_MEMBER           = 'allow_mcp_read_member';
+    public const string PREF_ALLOW_API_WRITE_MEDIA           = 'allow_api_write_media';
     public const string PREF_MEDIA_UPLOAD_ALLOWED_FOLDERS    = 'media_upload_allowed_folders';
     public const string PREF_MEDIA_UPLOAD_ALLOWED_EXTENSIONS = 'media_upload_allowed_extensions';
     public const string PREF_MEDIA_UPLOAD_MAX_FILE_SIZE_MB   = 'media_upload_max_file_size_mb';
-    public const string PREF_DEBUGGING_ACTIVATED       = 'debugging_activated';
+    public const string PREF_DEBUGGING_ACTIVATED             = 'debugging_activated';
 
     //Errors
-    public const string ERROR_WEBTREES_ERROR           = "webtrees error";
+    public const string ERROR_WEBTREES_ERROR                    = "webtrees error";
 
     //Other constants
-    public const string PRIVATE_KEY_FILE               = 'private.key';
-    public const string PUBLIC_KEY_FILE                = 'public.key';
-    public const string DEFAULT_PATH_FOR_KEYS          = 'oauth2_server_keys/';
+    public const string PRIVATE_KEY_FILE                        = 'private.key';
+    public const string PUBLIC_KEY_FILE                         = 'public.key';
+    public const string DEFAULT_PATH_FOR_KEYS                   = 'oauth2_server_keys/';
     public const string DEFAULT_MEDIA_UPLOAD_ALLOWED_EXTENSIONS = 'jpg, jpeg, png, gif, webp, tif, tiff, pdf';
     public const int    DEFAULT_MEDIA_UPLOAD_MAX_FILE_SIZE_MB   = 25;
-
-    public const int    ENCRYPTION_KEY_LENGTH          = 32;
-    public const string REGEX_FILE_NAME                = '[^<>:"\/|?*\r\n]+';
-    public const string REQUIRED_IMPORT_EXPORT_VERSION = '4.2.13';
+    public const int    ENCRYPTION_KEY_LENGTH                   = 32;
+    public const string REGEX_FILE_NAME                         = '[^<>:"\/|?*\r\n]+';
+    public const string REQUIRED_IMPORT_EXPORT_VERSION          = '4.2.13';
 
 
     /**
