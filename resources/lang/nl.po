@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: webtrees-API\n"
-"POT-Creation-Date: 2026-07-11 06:46+0200\n"
+"POT-Creation-Date: 2026-12-19 09:39+0100\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -9,39 +9,39 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Poedit 3.9\n"
+"X-Generator: Poedit 3.10\n"
 "X-Poedit-Basepath: ../..\n"
 "X-Poedit-KeywordsList: translate\n"
 "X-Poedit-SearchPath-0: .\n"
 "X-Poedit-SearchPathExcluded-0: *.js\n"
 
-#: src/Http/RequestHandlers/CreateKeysAction.php:61
+#: src/Http/RequestHandlers/CreateKeysAction.php:68
 msgid "Sucessfully created new private/public keys."
 msgstr "Nieuwe private/publieke sleutels aangemaakt."
 
-#: src/Http/RequestHandlers/CreateKeysAction.php:81
+#: src/Http/RequestHandlers/CreateKeysAction.php:88
 msgid "Create new private/public keys"
 msgstr "Nieuwe private/publieke sleutels aanmaken"
 
-#: src/Http/RequestHandlers/CreateTokenAction.php:76
+#: src/Http/RequestHandlers/CreateTokenAction.php:82
 msgid "The client does not have the requested scopes"
 msgstr "De client heeft niet de gevraagde scopes"
 
-#: src/Http/RequestHandlers/CreateTokenAction.php:94
+#: src/Http/RequestHandlers/CreateTokenAction.php:100
 msgid "Sucessfully created new access token."
 msgstr "Nieuw toegangstoken aangemaakt."
 
-#: src/Http/RequestHandlers/CreateTokenAction.php:102
+#: src/Http/RequestHandlers/CreateTokenAction.php:108
 msgid "Create Access Token"
 msgstr "Toegangstoken aanmaken"
 
-#: src/Http/RequestHandlers/DeleteClient.php:64
+#: src/Http/RequestHandlers/DeleteClient.php:71
 msgid "Could not delete client, because it has active access tokens assigned."
 msgstr ""
 "Client kon niet worden verwijderd, omdat er actieve toegangstokens aan "
 "gekoppeld zijn."
 
-#: src/Http/RequestHandlers/EditClientAction.php:72
+#: src/Http/RequestHandlers/EditClientAction.php:86
 msgid ""
 "All fields are required. Client data rejected, because one of the provided "
 "client fields is empty."
@@ -49,61 +49,69 @@ msgstr ""
 "Alle velden zijn verplicht. Clientgegevens geweigerd omdat één van de velden "
 "leeg is."
 
-#: src/Http/RequestHandlers/EditClientAction.php:97
+#: src/Http/RequestHandlers/EditClientAction.php:90
+msgid ""
+"The client identifier \"swagger_ui\" is reserved for Swagger UI, which is "
+"used for API testing in the module settings."
+msgstr ""
+"De client-id \"swagger_ui\" is gereserveerd voor Swagger UI, dat wordt "
+"gebruikt voor API-tests in de module-instellingen."
+
+#: src/Http/RequestHandlers/EditClientAction.php:115
 msgid "Client successfully added or changed."
 msgstr "Client toegevoegd of gewijzigd."
 
-#: src/Http/RequestHandlers/EditClientAction.php:101
+#: src/Http/RequestHandlers/EditClientAction.php:119
 msgid "Could not add client, because the client identifier already exists."
 msgstr ""
 "Client kon niet worden toegevoegd, omdat de client-identifier al bestaat."
 
-#: src/Http/RequestHandlers/EditClientAction.php:115
+#: src/Http/RequestHandlers/EditClientAction.php:133
 msgid "Edit Client"
 msgstr "Client bewerken"
 
-#: src/Http/RequestHandlers/TestApi.php:94
+#: src/Http/RequestHandlers/TestApi.php:118
 msgid "Swagger UI"
 msgstr "Swagger UI"
 
-#: src/OAuth2/Repositories/AccessTokenRepository.php:261
+#: src/OAuth2/Repositories/AccessTokenRepository.php:268
 msgid "15 minutes"
 msgstr "15 minuten"
 
-#: src/OAuth2/Repositories/AccessTokenRepository.php:262
+#: src/OAuth2/Repositories/AccessTokenRepository.php:269
 msgid "1 hour"
 msgstr "1 uur"
 
-#: src/OAuth2/Repositories/AccessTokenRepository.php:263
+#: src/OAuth2/Repositories/AccessTokenRepository.php:270
 msgid "1 day"
 msgstr "1 dag"
 
-#: src/OAuth2/Repositories/AccessTokenRepository.php:264
+#: src/OAuth2/Repositories/AccessTokenRepository.php:271
 msgid "1 month"
 msgstr "1 maand"
 
-#: src/OAuth2/Repositories/AccessTokenRepository.php:265
+#: src/OAuth2/Repositories/AccessTokenRepository.php:272
 msgid "3 months"
 msgstr "3 maanden"
 
-#: src/OAuth2/Repositories/AccessTokenRepository.php:266
+#: src/OAuth2/Repositories/AccessTokenRepository.php:273
 msgid "1 year"
 msgstr "1 jaar"
 
-#: src/WebtreesApi.php:374
+#: src/WebtreesApi.php:367
 msgid "webtrees API"
 msgstr "webtrees‑API"
 
-#: src/WebtreesApi.php:387
+#: src/WebtreesApi.php:380
 msgid "A custom module to provide an API for webtrees."
 msgstr "Een aangepaste module die een API voor webtrees aanbiedt."
 
-#: src/WebtreesApi.php:593
+#: src/WebtreesApi.php:533
 #, php-format
 msgid "The preferences for the module \"%s\" were updated."
 msgstr "De voorkeuren voor de module \"%s\" zijn bijgewerkt."
 
-#: src/WebtreesApi.php:597
+#: src/WebtreesApi.php:537
 msgid ""
 "Could not change path to private/public keys. The directory provided in the "
 "path to private/public keys does not exist."
@@ -111,23 +119,31 @@ msgstr ""
 "Pad naar private/publieke sleutels kon niet worden gewijzigd. De opgegeven "
 "map bestaat niet."
 
-#: src/WebtreesApi.php:726
+#: src/WebtreesApi.php:647
+msgid "all folders"
+msgstr ""
+
+#: src/WebtreesApi.php:648
+msgid "media root only"
+msgstr ""
+
+#: src/WebtreesApi.php:756
 msgid "Failed to create directory for keys"
 msgstr "Map voor sleutels kon niet worden aangemaakt"
 
-#: src/WebtreesApi.php:738
+#: src/WebtreesApi.php:768
 msgid "No access to private/public keys directory"
 msgstr "Geen toegang tot de map met private/publieke sleutels"
 
-#: src/WebtreesApi.php:741
+#: src/WebtreesApi.php:771
 msgid "Private key file does not exist"
 msgstr "Bestand met privésleutel bestaat niet"
 
-#: src/WebtreesApi.php:744
+#: src/WebtreesApi.php:774
 msgid "Public key file does not exist"
 msgstr "Bestand met publieke sleutel bestaat niet"
 
-#: src/WebtreesApi.php:790
+#: src/WebtreesApi.php:820
 msgid ""
 "Cannot create private/public keys, because the PHP extension openssl is not "
 "available. Please install the PHP extension or create public/private keys "
@@ -138,11 +154,11 @@ msgstr ""
 "de private/publieke sleutels handmatig aan, bijvoorbeeld met OpenSSL via de "
 "commandoregel."
 
-#: src/WebtreesApi.php:802
+#: src/WebtreesApi.php:832
 msgid "Failed to generate private/public keys"
 msgstr "Private/publieke sleutels konden niet worden gegenereerd"
 
-#: src/WebtreesApi.php:803
+#: src/WebtreesApi.php:833
 msgid ""
 "Please create public/private keys manually, e.g. by using OpenSSL on the "
 "command line. Put the keys into the keys path, which is defined in the "
@@ -152,23 +168,54 @@ msgstr ""
 "OpenSSL via de commandoregel. Plaats de sleutels in het sleutelpad dat is "
 "gedefinieerd in de module‑instellingen."
 
-#: src/WebtreesApi.php:804
+#: src/WebtreesApi.php:834
 msgid "Failed to write key to the following path"
 msgstr "Sleutel kon niet worden weggeschreven naar het volgende pad"
 
-#: src/WebtreesApi.php:877
+#: src/WebtreesApi.php:907
 msgid "Error during initialization of the OAuth2 server"
 msgstr "Fout tijdens het initialiseren van de OAuth2‑server"
+
+#: vendor/jefferson49/webtrees-common/Module/ModuleCustomTrait.php:202
+#, php-format
+msgid ""
+"Error while trying to update the custom module \"%s\" to the new module "
+"version %s: "
+msgstr ""
+"Fout bij het bijwerken van de aangepaste module \"%s\" naar de nieuwe "
+"moduleversie %s: "
+
+#: vendor/jefferson49/webtrees-common/Module/ModuleCustomTrait.php:206
+#, php-format
+msgid ""
+"The preferences for the custom module \"%s\" were sucessfully updated to the "
+"new module version %s."
+msgstr ""
+"De voorkeuren voor de aangepaste module \"%s\" zijn succesvol bijgewerkt "
+"naar de nieuwe moduleversie %s."
+
+#: vendor/jefferson49/webtrees-common/Module/ModuleCustomTrait.php:257
+#, php-format
+msgid ""
+"Error in custom view registration. The custom view \"%s\" has already been "
+"registered by another module. This can lead to unintended behavior. It is "
+"strongly recommended to deactivate one of the modules. The path of the "
+"module with the parallel view is: %s"
+msgstr ""
+"Fout bij het registreren van een aangepaste weergave. De aangepaste weergave "
+"\"%s\" is al geregistreerd door een andere module. Dit kan leiden tot "
+"onverwacht gedrag. Het wordt sterk aanbevolen een van de modules uit te "
+"schakelen. Het pad van de module met de parallelle weergave is: %s"
 
 #: resources/views/modals/client-fields.phtml:33
 #: resources/views/modals/message.phtml:31
 #: resources/views/modals/token-fields.phtml:25
-#: resources/views/settings.phtml:299 resources/views/settings.phtml:419
+#: resources/views/settings.phtml:385 resources/views/settings.phtml:508
 msgid "Client Identifier"
 msgstr "Client‑identifier"
 
 #: resources/views/modals/client-fields.phtml:41
-#: resources/views/modals/message.phtml:37 resources/views/settings.phtml:300
+#: resources/views/modals/message.phtml:37 resources/views/settings.phtml:386
 msgid "Client Secret"
 msgstr "Clientgeheim"
 
@@ -186,18 +233,18 @@ msgstr ""
 "Als deze optie is geselecteerd, wordt een nieuw clientgeheim aangemaakt."
 
 #: resources/views/modals/client-fields.phtml:72
-#: resources/views/settings.phtml:301
+#: resources/views/settings.phtml:387
 msgid "Client Name"
 msgstr "Clientnaam"
 
 #: resources/views/modals/client-fields.phtml:80
 #: resources/views/modals/token-fields.phtml:32
-#: resources/views/settings.phtml:302 resources/views/settings.phtml:420
+#: resources/views/settings.phtml:388 resources/views/settings.phtml:509
 msgid "Scopes"
 msgstr "Scopes"
 
 #: resources/views/modals/client-fields.phtml:97
-#: resources/views/settings.phtml:303
+#: resources/views/settings.phtml:389
 msgid "Technical User"
 msgstr "Technische gebruiker"
 
@@ -210,10 +257,6 @@ msgstr ""
 "Bevestig: bestaande private/publieke sleutels worden verwijderd en vervangen "
 "door nieuwe sleutels. Bestaande toegangstokens worden verwijderd, omdat ze "
 "niet werken met nieuw aangemaakte sleutels."
-
-#: resources/views/modals/edit-client.phtml:25
-msgid "Edit Client Credentials"
-msgstr "Client‑credentials bewerken"
 
 #: resources/views/modals/message.phtml:28
 msgid ""
@@ -235,7 +278,7 @@ msgstr ""
 "locatie in je eigen omgeving. Als u het niet opslaat, kan het later niet "
 "opnieuw worden getoond of gekopieerd."
 
-#: resources/views/modals/message.phtml:48 resources/views/settings.phtml:418
+#: resources/views/modals/message.phtml:48 resources/views/settings.phtml:507
 msgid "Access Token"
 msgstr "Toegangstoken"
 
@@ -243,27 +286,15 @@ msgstr "Toegangstoken"
 msgid "Expiration Interval"
 msgstr "Verloopinterval"
 
-#: resources/views/settings.phtml:57
+#: resources/views/settings.phtml:73
 msgid "Control panel"
 msgstr "Controlepaneel"
 
-#: resources/views/settings.phtml:67
+#: resources/views/settings.phtml:82
 msgid "OAuth2 Server Settings"
 msgstr "OAuth2‑serverinstellingen"
 
-#: resources/views/settings.phtml:81
-msgid ""
-"Currently, webtrees does not use the HTTPS protocol. It is highly "
-"recommended to use HTTPS in order to ensure the encryption of access tokens "
-"within API requests. HTTPS can be activated by changing \"base_url\" in the "
-"\"config.ini.php\". Currently, \"base_url\" does not start with \"https://\"."
-msgstr ""
-"Momenteel gebruikt webtrees geen HTTPS‑protocol. Het wordt sterk aanbevolen "
-"HTTPS te gebruiken om toegangstokens binnen API‑verzoeken te versleutelen. "
-"HTTPS kan worden geactiveerd door base_url in config.ini.php aan te passen. "
-"De huidige base_url begint niet met https://."
-
-#: resources/views/settings.phtml:91
+#: resources/views/settings.phtml:98
 msgid ""
 "Currently, the path for the private/public keys is not a sub-directory of "
 "the webtrees data folder. If the keys path lies within the webtrees "
@@ -279,11 +310,11 @@ msgstr ""
 "buiten de gegevensmap kiest, kunnen de sleutels onbeschermd zijn tegen "
 "ongeautoriseerde toegang."
 
-#: resources/views/settings.phtml:96
+#: resources/views/settings.phtml:103
 msgid "Path for private/public keys"
 msgstr "Pad voor private/publieke sleutels"
 
-#: resources/views/settings.phtml:102
+#: resources/views/settings.phtml:109
 msgid ""
 "Path to the private/public keys. If a path is used within the webtrees "
 "installation, it is highly recommended to use a path within the webtrees "
@@ -297,64 +328,39 @@ msgstr ""
 "ongeautoriseerde toegang. De huidige instellingen (Controlepaneel / "
 "Websitevoorkeuren) voor de webtrees‑hoofdmap en gegevensmap zijn:"
 
-#: resources/views/settings.phtml:104
+#: resources/views/settings.phtml:111
 msgid "webtrees root folder"
 msgstr "webtrees‑hoofdmap"
 
-#: resources/views/settings.phtml:107
+#: resources/views/settings.phtml:114
 msgid "webtrees data folder"
 msgstr "webtrees‑gegevensmap"
 
-#: resources/views/settings.phtml:110
+#: resources/views/settings.phtml:117
 msgid "webtrees data folder (relative path)"
 msgstr "webtrees‑gegevensmap (relatief pad)"
 
-#: resources/views/settings.phtml:113
+#: resources/views/settings.phtml:120
 msgid "webtrees data folder (setting in the control panel)"
 msgstr "webtrees‑gegevensmap (instelling in het controlepaneel)"
 
-#: resources/views/settings.phtml:117
+#: resources/views/settings.phtml:124
 msgid "Private key"
 msgstr "Privésleutel"
 
-#: resources/views/settings.phtml:120
+#: resources/views/settings.phtml:127
 msgid "Public key"
 msgstr "Publieke sleutel"
 
-#: resources/views/settings.phtml:130
+#: resources/views/settings.phtml:133
 msgid "Create new keys"
 msgstr "Nieuwe sleutels aanmaken"
 
-#: resources/views/settings.phtml:137
-msgid "webtrees API URL"
-msgstr "webtrees‑API‑URL"
+#: resources/views/settings.phtml:141
+msgid "Technical user for API test"
+msgstr "Technische gebruiker voor API-test"
 
-#: resources/views/settings.phtml:149 resources/views/settings.phtml:171
-#: resources/views/settings.phtml:193
-msgid "Pretty URL"
-msgstr "Mooie URL"
-
-#: resources/views/settings.phtml:159
-msgid "MCP URL"
-msgstr "MCP‑URL"
-
-#: resources/views/settings.phtml:181
-msgid "OAuth2 Access Token URL"
-msgstr "OAuth2‑toegangstoken‑URL"
-
-#: resources/views/settings.phtml:185
-msgid "Access Token URL"
-msgstr "Toegangstoken‑URL"
-
-#: resources/views/settings.phtml:205
-msgid "API Test"
-msgstr "API‑test"
-
-#: resources/views/settings.phtml:209
-msgid "Select Technical User"
-msgstr "Technische gebruiker selecteren"
-
-#: resources/views/settings.phtml:223
+#: resources/views/settings.phtml:155
 msgid ""
 "With the selected technical user, the access rights to trees in webtrees are "
 "specified within API calls. For a detailed description of technical users, "
@@ -365,30 +371,11 @@ msgstr ""
 "uitgebreide beschrijving van technische gebruikers verwijzen wij u naar het "
 "onderstaande hoofdstuk."
 
-#: resources/views/settings.phtml:229
-msgid "Test webtrees API"
-msgstr "webtrees‑API testen"
+#: resources/views/settings.phtml:162
+msgid "Local LLMs: Allow MCP scope mcp_read_member"
+msgstr "Lokale LLM's: MCP-bereik mcp_read_member toestaan"
 
-#: resources/views/settings.phtml:235 resources/views/swagger.phtml:37
-msgid ""
-"The API can only be tested with \"pretty\" URLs enabled. Check the <a "
-"href=\"https://webtrees.net/faq/urls/\" target=\"_blank\">webtrees "
-"documentation</a> about how to enable \"pretty\" URLs."
-msgstr ""
-"De API kan alleen worden getest als \"mooie\" URLs zijn ingeschakeld. "
-"Raadpleeg de <a href=\"https://webtrees.net/faq/urls/\" "
-"target=\"_blank\">webtrees‑documentatie</a> voor informatie over het "
-"inschakelen van \"mooie\" URLs."
-
-#: resources/views/settings.phtml:247
-msgid "MCP for local LLMs"
-msgstr "MCP voor lokale LLM's"
-
-#: resources/views/settings.phtml:252
-msgid "Allow scope mcp_read_member"
-msgstr "Geef toestemming voor de machtiging mcp_read_member"
-
-#: resources/views/settings.phtml:257
+#: resources/views/settings.phtml:167
 msgid ""
 "If activated, the usage of the scope \"mcp_read_member\" will be allowed. It "
 "is highly recommended to activate for local LLMs only, because LLMs will get "
@@ -399,7 +386,68 @@ msgstr ""
 "activeren, omdat LLM's MCP-leestoegang krijgen zonder strikte privacyregels "
 "toe te passen."
 
-#: resources/views/settings.phtml:265
+#: resources/views/settings.phtml:175
+msgid "Media uploads: Allow API scope api_write_media"
+msgstr ""
+
+#: resources/views/settings.phtml:180
+msgid ""
+"If activated, the usage of the scope \"api_write_media\" will be allowed for "
+"uploading media files to a tree media directory. Unlike GEDCOM edits, "
+"uploaded files bypass pending-change moderation. Existing files are never "
+"overwritten."
+msgstr ""
+
+#: resources/views/settings.phtml:188
+msgid "Allowed folders for media uploads and listing"
+msgstr ""
+
+#: resources/views/settings.phtml:201
+msgid ""
+"Optional list of allowed folders per tree for media uploads and listing; "
+"leave empty to allow all folders. Subfolders are included automatically, and "
+"custom paths (e.g. \"tree:folder/subfolder\") can be typed directly."
+msgstr ""
+
+#: resources/views/settings.phtml:207
+msgid "Allowed file extensions for media uploads"
+msgstr ""
+
+#: resources/views/settings.phtml:221
+msgid ""
+"Allowed file extensions for media uploads (images, PDF, audio, video). "
+"Uploaded files are also verified against their detected MIME type; "
+"executable and script types are always blocked."
+msgstr ""
+
+#: resources/views/settings.phtml:227
+msgid "Maximum file size for media uploads (MB)"
+msgstr ""
+
+#: resources/views/settings.phtml:232
+msgid ""
+"Maximum size per uploaded file in MB (1–512). Effective limit is also "
+"bounded by PHP upload_max_filesize and post_max_size."
+msgstr ""
+
+#: resources/views/settings.phtml:234
+#, php-format
+msgid "Current PHP upload limit: %s."
+msgstr ""
+
+#: resources/views/settings.phtml:243
+msgid "Server logs"
+msgstr "Serverlogboeken"
+
+#: resources/views/settings.phtml:248
+msgid ""
+"If selecting this option, additional debug information will be logged in the "
+"webtrees website logs."
+msgstr ""
+"Als u deze optie selecteert, wordt aanvullende foutopsporingsinformatie "
+"vastgelegd in de websitelogboeken van webtrees."
+
+#: resources/views/settings.phtml:256
 msgid ""
 "Currently, the scope \"mcp_read_member\" is activated. Please make sure that "
 "\"mcp_read_member\" is only used for local LLMs, because LLMs will get MCP "
@@ -411,62 +459,109 @@ msgstr ""
 "LLM's MCP-leestoegang krijgen zonder strikte privacyregels toe te passen "
 "(bijvoorbeeld om de gegevens van levende personen te beschermen)."
 
-#: resources/views/settings.phtml:277 resources/views/settings.phtml:295
+#: resources/views/settings.phtml:261
+msgid ""
+"Currently, the scope \"api_write_media\" is activated. Clients with this "
+"scope can upload new media files directly to the tree media directory "
+"without pending-change moderation."
+msgstr ""
+
+#: resources/views/settings.phtml:275
+msgid "webtrees API URL"
+msgstr "webtrees‑API‑URL"
+
+#: resources/views/settings.phtml:287 resources/views/settings.phtml:309
+#: resources/views/settings.phtml:331
+msgid "Pretty URL"
+msgstr "Mooie URL"
+
+#: resources/views/settings.phtml:297
+msgid "MCP URL"
+msgstr "MCP‑URL"
+
+#: resources/views/settings.phtml:319
+msgid "OAuth2 Access Token URL"
+msgstr "OAuth2‑toegangstoken‑URL"
+
+#: resources/views/settings.phtml:323
+msgid "Access Token URL"
+msgstr "Toegangstoken‑URL"
+
+#: resources/views/settings.phtml:342
+msgid "API Test with Swagger UI"
+msgstr "API-test met Swagger UI"
+
+#: resources/views/settings.phtml:347
+msgid "Test webtrees API"
+msgstr "webtrees‑API testen"
+
+#: resources/views/settings.phtml:353 resources/views/swagger.phtml:40
+msgid ""
+"The API can only be tested with \"pretty\" URLs enabled. Check the <a "
+"href=\"https://webtrees.net/faq/urls/\" target=\"_blank\">webtrees "
+"documentation</a> about how to enable \"pretty\" URLs."
+msgstr ""
+"De API kan alleen worden getest als \"mooie\" URLs zijn ingeschakeld. "
+"Raadpleeg de <a href=\"https://webtrees.net/faq/urls/\" "
+"target=\"_blank\">webtrees‑documentatie</a> voor informatie over het "
+"inschakelen van \"mooie\" URLs."
+
+#: resources/views/settings.phtml:363 resources/views/settings.phtml:381
 msgid "Client Credentials"
 msgstr "Client‑credentials"
 
-#: resources/views/settings.phtml:361
+#: resources/views/settings.phtml:450
 msgid "Client has tokens assigned"
 msgstr "Aan deze client zijn toegangstokens gekoppeld"
 
-#: resources/views/settings.phtml:375
+#: resources/views/settings.phtml:464
 msgid "Create access token"
 msgstr "Toegangstoken aanmaken"
 
-#: resources/views/settings.phtml:390
+#: resources/views/settings.phtml:479
 msgid "Add client"
 msgstr "Client toevoegen"
 
-#: resources/views/settings.phtml:396 resources/views/settings.phtml:413
+#: resources/views/settings.phtml:485 resources/views/settings.phtml:502
 msgid "Access Tokens"
 msgstr "Toegangstokens"
 
-#: resources/views/settings.phtml:398
+#: resources/views/settings.phtml:487
 msgid ""
 "Currently, the following access tokens are active, i.e. not expired yet."
 msgstr ""
 "Momenteel zijn de volgende toegangstokens actief, dus nog niet verlopen."
 
-#: resources/views/settings.phtml:421
+#: resources/views/settings.phtml:510
 msgid "Expiration Date"
 msgstr "Vervaldatum"
 
-#: resources/views/settings.phtml:422
+#: resources/views/settings.phtml:511
 msgid "Created with"
 msgstr "Aangemaakt met"
 
-#: resources/views/settings.phtml:423
+#: resources/views/settings.phtml:512
 msgid "Revoked"
 msgstr "Ingetrokken"
 
-#: resources/views/settings.phtml:424 resources/views/settings.phtml:462
+#: resources/views/settings.phtml:513 resources/views/settings.phtml:553
 msgid "Revoke"
 msgstr "Intrekken"
 
-#: resources/views/settings.phtml:449 resources/views/settings.phtml:450
+#: resources/views/settings.phtml:538 resources/views/settings.phtml:539
 msgid "Added in the module settings"
 msgstr "Toegevoegd in de module‑instellingen"
 
-#: resources/views/settings.phtml:449 resources/views/settings.phtml:450
+#: resources/views/settings.phtml:538 resources/views/settings.phtml:539
 msgid "Token request using client credentials"
 msgstr "Tokenaanvraag met behulp van client‑credentials"
 
-#: resources/views/settings.phtml:474
+#: resources/views/settings.phtml:566
 msgid "Explanation of Technical Users (to define API/MCP access rights)"
 msgstr ""
 "Uitleg over technische gebruikers (om API/MCP-toegangsrechten te definiëren)"
 
-#: resources/views/settings.phtml:476
+#: resources/views/settings.phtml:568
 msgid ""
 "By selecting a (technical) user, the access rights for API/MCP requests can "
 "be specified. Any tree data requested with API/MCP is limited to the access "
@@ -477,7 +572,7 @@ msgstr ""
 "API/MCP worden opgevraagd, zijn beperkt tot de toegangsrechten van de "
 "gespecificeerde (technische) gebruiker."
 
-#: resources/views/settings.phtml:477
+#: resources/views/settings.phtml:569
 msgid ""
 "It is recommended to create a separate (technical) user, which is only used "
 "to define the API/MCP access rights. The maximum access role, wich is "
@@ -490,7 +585,7 @@ msgstr ""
 "\"Bewerker\". \"Moderators\" en \"Beheerders\" krijgen geen toegang bij API/"
 "MCP‑verzoeken."
 
-#: resources/views/settings.phtml:478
+#: resources/views/settings.phtml:570
 msgid ""
 "If new records etc. are created with API/MCP, the data is created with the "
 "specified (technical) user. In order to have control about the changed data, "
@@ -505,3 +600,19 @@ msgstr ""
 "heeft geactiveerd. Dit zorgt ervoor dat een moderator onbedoelde wijzigingen "
 "altijd kan afwijzen tijdens een beoordeling van in behandeling zijnde "
 "wijzigingen."
+
+#: resources/views/swagger.phtml:86
+msgid ""
+"The API test token has expired. Return to the module settings and open the "
+"API test again."
+msgstr ""
+"Het API-testtoken is verlopen. Ga terug naar de module-instellingen en open "
+"de API-test opnieuw."
+
+#: resources/views/swagger.phtml:87
+msgid ""
+"The API test authorization is no longer valid. Return to the module settings "
+"and open the API test again."
+msgstr ""
+"De API-testautorisatie is niet langer geldig. Ga terug naar de module-"
+"instellingen en open de API-test opnieuw."
