@@ -142,7 +142,7 @@ class WebtreesApi extends AbstractModule implements
     use ModuleCustomTrait;
 
 	// Custom module version
-	public const CUSTOM_VERSION = '1.3.0';
+	public const CUSTOM_VERSION = '1.4.0';
 
 	//Github repository
 	public const string GITHUB_REPO = 'Jefferson49/webtrees-api';
