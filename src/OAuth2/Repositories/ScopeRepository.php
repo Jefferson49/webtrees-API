@@ -52,19 +52,20 @@ class ScopeRepository implements ScopeRepositoryInterface
     use ClientTrait;
     use EntityTrait;
 
-    public const string SCOPE_API_READ_PRIVACY  = 'api_read_privacy';
-    public const string SCOPE_API_READ_MEMBER   = 'api_read_member';
-    public const string SCOPE_API_WRITE         = 'api_write';
-    public const string SCOPE_API_WRITE_MEDIA   = 'api_write_media';
-    public const string SCOPE_API_IMPORT        = 'api_import';
-    public const string SCOPE_API_EXPORT        = 'api_export';
-    public const string SCOPE_API_TREES         = 'api_trees';
-    public const string SCOPE_API_GEDBAS        = 'api_gedbas';
-    public const string SCOPE_SWAGGER           = 'swagger_ui';
-    public const string SCOPE_MCP_READ_PRIVACY  = 'mcp_read_privacy';
-    public const string SCOPE_MCP_READ_MEMBER   = 'mcp_read_member';
-    public const string SCOPE_MCP_WRITE         = 'mcp_write';
-    public const string SCOPE_MCP_GEDBAS        = 'mcp_gedbas';
+    public const string SCOPE_API_READ_PRIVACY      = 'api_read_privacy';
+    public const string SCOPE_API_READ_MEMBER       = 'api_read_member';
+    public const string SCOPE_API_WRITE             = 'api_write';
+    public const string SCOPE_API_WRITE_MEDIA       = 'api_write_media';
+    public const string SCOPE_API_WRITE_COORDINATES = 'api_write_coordinates';
+    public const string SCOPE_API_IMPORT            = 'api_import';
+    public const string SCOPE_API_EXPORT            = 'api_export';
+    public const string SCOPE_API_TREES             = 'api_trees';
+    public const string SCOPE_API_GEDBAS            = 'api_gedbas';
+    public const string SCOPE_SWAGGER               = 'swagger_ui';
+    public const string SCOPE_MCP_READ_PRIVACY      = 'mcp_read_privacy';
+    public const string SCOPE_MCP_READ_MEMBER       = 'mcp_read_member';
+    public const string SCOPE_MCP_WRITE             = 'mcp_write';
+    public const string SCOPE_MCP_GEDBAS            = 'mcp_gedbas';
 
 
     /**
@@ -124,6 +125,7 @@ class ScopeRepository implements ScopeRepositoryInterface
                 self::SCOPE_API_READ_MEMBER,
                 self::SCOPE_API_READ_PRIVACY,
                 self::SCOPE_API_WRITE,
+                self::SCOPE_API_WRITE_COORDINATES,
                 self::SCOPE_API_GEDBAS,
             );
 

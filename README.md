@@ -85,7 +85,9 @@ This README file contains the following main sections:
 |POST/link-child-to-family|Link an existing INDI record as a child to a family.|
 |POST/link-spouse-to-individual|Link an existing INDI record as a spouse to an individual.|
 |GET/list-media-files|List or check existing media files in a tree media directory.|
+|GET/list-place-coordinates|List the places used in a tree with their map coordinates.|
 |POST/merge-trees|Merge two trees. |
+|PUT/modify-place-coordinates|Modify the map coordinates of a place, which is used in a tree.|
 |PUT/modify-record|Modify the GEDCOM data of a record.|
 |POST/renumber-xrefs|Renumber the XREFs in a tree. |
 |GET/search-general|Perform a general search in webtrees.|
@@ -145,6 +147,7 @@ To configure a client:
     |api_read_member|Allows API requests to read data from webtrees. Data access will be limited to the member rights of the technical user assigned.|
     |api_write|Allows API requests to write or modify data in webtrees. Data access will be limited to the user rights of the technical user assigned. Write requests are rejected if "Automatically accept changes" is activated.|
     |api_write_media|Allows API requests to upload new media files into a tree media directory (and list/check files in allowed folders). The api_write_media scope must be explicitly enabled in the module settings and can be restricted to specific target folders (globally or per tree via treename:folder), file extensions, and maximum file size. Existing files are never overwritten.|
+    |api_write_coordinates|Allows API requests to modify the map coordinates of places, which are used in a tree. Data access will be limited to the user rights of the technical user assigned. Write requests are rejected if "Automatically accept changes" is activated. Coordinates are shared between all trees and changes are applied immediately, without a review of pending changes. Existing coordinates are only overwritten if explicitly requested.|
     |api_gedbas|Allows API requests to search and request data from the public [GEDBAS](https://gedbas.genealogy.net/) genealogy database.|
     |mcp_read_privacy|Allows to use MCP tools to read data from webtrees. Read access is strictly limited to data, which is not protected by privacy settings. If the privacy settings for a tree do not fulfill certain minimum requirements, read access is denied.|
     |mcp_read_member|Allows to use MCP tools to read data from webtrees. Data access will be limited to the member rights of the technical user assigned. The mcp_read_member scope can be activated with a specific setting in the control panel. Due to privacy risks, this scope shall be strictly limited to usage with local LLMs.|

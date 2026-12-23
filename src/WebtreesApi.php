@@ -89,8 +89,10 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ImportTree;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkChildToFamily;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkSpouseToIndividual;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ListMediaFiles;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ListPlaceCoordinates;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\McpTool;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\MergeTrees;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ModifyPlaceCoordinates;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ModifyRecord;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ProtectedResourceMetadataHandler;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\RevokeToken;
@@ -176,6 +178,7 @@ class WebtreesApi extends AbstractModule implements
         ExportTree::class,
         GetRecord::class,
         ListMediaFiles::class,
+        ListPlaceCoordinates::class,
         PersonData::class,
         SearchGeneral::class,
         SearchSimple::class,
@@ -198,35 +201,38 @@ class WebtreesApi extends AbstractModule implements
         UploadMediaFile::class,
     ];
     public const array API_PUT_ROUTES = [
+        ModifyPlaceCoordinates::class,
         ModifyRecord::class,
     ];
 
     // Paths
-    public const string PATH_ADD_CHILD_TO_FAMILY  = 'add-child-to-family';
-    public const string PATH_ADD_CHILD_TO_INDI    = 'add-child-to-individual';
-    public const string PATH_ADD_PARENT_TO_INDI   = 'add-parent-to-individual';
-    public const string PATH_ADD_SPOUSE_TO_INDI   = 'add-spouse-to-individual';
-    public const string PATH_ADD_SPOUSE_TO_FAMILY = 'add-spouse-to-family';
-    public const string PATH_LINK_CHILD_TO_FAMILY = 'link-child-to-family';
-    public const string PATH_LINK_SPOUSE_TO_INDI  = 'link-spouse-to-individual';
-    public const string PATH_GET_VERSION          = 'get-version';
-    public const string PATH_SEARCH_GENERAL       = 'search-general';
-    public const string PATH_GET_RECORD           = 'get-record';
-    public const string PATH_MODIFY_RECORD        = 'modify-record';
-    public const string PATH_ADD_UNLINKED_RECORD  = 'add-unlinked-record';
-    public const string PATH_DELETE_RECORD        = 'delete-record';
-    public const string PATH_GET_TREES            = 'get-trees';
-    public const string PATH_TEST_API             = 'test-api';
-    public const string PATH_GEDBAS_SEARCH_SIMPLE = 'gedbas-search-simple';
-    public const string PATH_GEDBAS_PERSON_DATA   = 'gedbas-person-data';
-    public const string PATH_IMPORT_TREE          = 'import-tree';
-    public const string PATH_EXPORT_TREE          = 'export-tree';
-    public const string PATH_CONVERT_GEDCOM       = 'convert-gedcom';
-    public const string PATH_CREATE_TREE          = 'create-tree';
-    public const string PATH_MERGE_TREES          = 'merge-trees';
-    public const string PATH_RENUMBER_XREFS       = 'renumber-xrefs';
-    public const string PATH_UPLOAD_MEDIA_FILE    = 'upload-media-file';
-    public const string PATH_LIST_MEDIA_FILES     = 'list-media-files';
+    public const string PATH_ADD_CHILD_TO_FAMILY      = 'add-child-to-family';
+    public const string PATH_ADD_CHILD_TO_INDI        = 'add-child-to-individual';
+    public const string PATH_ADD_PARENT_TO_INDI       = 'add-parent-to-individual';
+    public const string PATH_ADD_SPOUSE_TO_INDI       = 'add-spouse-to-individual';
+    public const string PATH_ADD_SPOUSE_TO_FAMILY     = 'add-spouse-to-family';
+    public const string PATH_LINK_CHILD_TO_FAMILY     = 'link-child-to-family';
+    public const string PATH_LINK_SPOUSE_TO_INDI      = 'link-spouse-to-individual';
+    public const string PATH_GET_VERSION              = 'get-version';
+    public const string PATH_SEARCH_GENERAL           = 'search-general';
+    public const string PATH_GET_RECORD               = 'get-record';
+    public const string PATH_MODIFY_RECORD            = 'modify-record';
+    public const string PATH_ADD_UNLINKED_RECORD      = 'add-unlinked-record';
+    public const string PATH_DELETE_RECORD            = 'delete-record';
+    public const string PATH_GET_TREES                = 'get-trees';
+    public const string PATH_TEST_API                 = 'test-api';
+    public const string PATH_GEDBAS_SEARCH_SIMPLE     = 'gedbas-search-simple';
+    public const string PATH_GEDBAS_PERSON_DATA       = 'gedbas-person-data';
+    public const string PATH_IMPORT_TREE              = 'import-tree';
+    public const string PATH_EXPORT_TREE              = 'export-tree';
+    public const string PATH_CONVERT_GEDCOM           = 'convert-gedcom';
+    public const string PATH_CREATE_TREE              = 'create-tree';
+    public const string PATH_MERGE_TREES              = 'merge-trees';
+    public const string PATH_RENUMBER_XREFS           = 'renumber-xrefs';
+    public const string PATH_UPLOAD_MEDIA_FILE        = 'upload-media-file';
+    public const string PATH_LIST_MEDIA_FILES         = 'list-media-files';
+    public const string PATH_LIST_PLACE_COORDINATES   = 'list-place-coordinates';
+    public const string PATH_MODIFY_PLACE_COORDINATES = 'modify-place-coordinates';
 
     //Prefences, Settings
 	public const string PREF_WEBTREES_API_TOKEN              = "webtrees_api_token";
@@ -323,16 +329,21 @@ class WebtreesApi extends AbstractModule implements
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_LINK_SPOUSE_TO_INDI, LinkSpouseToIndividual::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_UPLOAD_MEDIA_FILE, UploadMediaFile::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_LIST_MEDIA_FILES, ListMediaFiles::class, null, $api_middleware);
+        Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_LIST_PLACE_COORDINATES, ListPlaceCoordinates::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_GEDBAS_PERSON_DATA, PersonData::class, null, $api_middleware);
         Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_GEDBAS_SEARCH_SIMPLE, SearchSimple::class, null, $api_middleware);
 
         // Http methods PUT and DELETE need to be registered differently before webtrees 2.3
         if (version_compare(Webtrees::VERSION, '2.3.0', '>=')) {
+            Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_MODIFY_PLACE_COORDINATES, ModifyPlaceCoordinates::class, null, $api_middleware);
             Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_MODIFY_RECORD, ModifyRecord::class, null, $api_middleware);
             Functions::registerRoute(self::ROUTE_API . '/' . self::PATH_DELETE_RECORD, DeleteRecord::class, null, $api_middleware);
         }
         else {
             $router = Registry::routeFactory()->routeMap();
+            $router
+                ->put(ModifyPlaceCoordinates::class,   self::ROUTE_API . '/' . self::PATH_MODIFY_PLACE_COORDINATES)
+                ->extras(['middleware' =>  $api_middleware]);
             $router
                 ->put(ModifyRecord::class,   self::ROUTE_API . '/' . self::PATH_MODIFY_RECORD)
                 ->extras(['middleware' =>  $api_middleware]);

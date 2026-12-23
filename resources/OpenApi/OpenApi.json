@@ -1626,6 +1626,81 @@
                 }
             }
         },
+        "/list-place-coordinates": {
+            "get": {
+                "tags": [
+                    "webtrees"
+                ],
+                "description": "List the places used in a tree with their map coordinates (i.e. geographic data in the control panel).",
+                "operationId": "bce77e7f3f331a97d64a90c215b7b838",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/tree"
+                    },
+                    {
+                        "name": "missing_only",
+                        "in": "query",
+                        "description": "Whether to list only places without coordinates. Defaults to false.",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A list of the places used in the tree, including the higher-level places (e.g. region and country).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "required": [
+                                        "places"
+                                    ],
+                                    "properties": {
+                                        "places": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PlaceCoordinatesItem"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/400",
+                        "description": "Bad request: Validation of input parameters failed."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401",
+                        "description": "Unauthorized: Missing authorization header or bearer token."
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403",
+                        "description": "Unauthorized: Insufficient permissions."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404",
+                        "description": "Not found: Tree does not exist."
+                    },
+                    "406": {
+                        "$ref": "#/components/responses/406",
+                        "description": "Not acceptable"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429",
+                        "description": "Too many requests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/500",
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
         "/merge-trees": {
             "post": {
                 "tags": [
@@ -1667,6 +1742,111 @@
                     "406": {
                         "$ref": "#/components/responses/406",
                         "description": "Not acceptable"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/429",
+                        "description": "Too many requests"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/500",
+                        "description": "Internal server error"
+                    }
+                }
+            }
+        },
+        "/modify-place-coordinates": {
+            "put": {
+                "tags": [
+                    "webtrees"
+                ],
+                "description": "Modify the map coordinates of a place, which is used in a tree. The coordinates are shared between all trees.",
+                "operationId": "2174d8b71b68847ebc535fdf192ac27c",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/tree"
+                    },
+                    {
+                        "name": "place",
+                        "in": "query",
+                        "description": "The full name of the place, as provided by GET/list-place-coordinates.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1024,
+                            "example": "Westminster, London, England"
+                        }
+                    },
+                    {
+                        "name": "latitude",
+                        "in": "query",
+                        "description": "The latitude in decimal degrees. Will be rounded to 5 decimal places.",
+                        "required": true,
+                        "schema": {
+                            "type": "number",
+                            "format": "double",
+                            "maximum": 90,
+                            "minimum": -90,
+                            "example": 51.49747
+                        }
+                    },
+                    {
+                        "name": "longitude",
+                        "in": "query",
+                        "description": "The longitude in decimal degrees. Will be rounded to 5 decimal places.",
+                        "required": true,
+                        "schema": {
+                            "type": "number",
+                            "format": "double",
+                            "maximum": 180,
+                            "minimum": -180,
+                            "example": -0.13564
+                        }
+                    },
+                    {
+                        "name": "overwrite",
+                        "in": "query",
+                        "description": "Whether to overwrite existing coordinates, if they are different. Defaults to false.",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successfully modified coordinates, or the place already has the same coordinates (idempotent).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PlaceCoordinatesItem"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/400",
+                        "description": "Bad request: Validation of input parameters failed."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/401",
+                        "description": "Unauthorized: Missing authorization header or bearer token."
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/403",
+                        "description": "Unauthorized: Insufficient permissions."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/404",
+                        "description": "Not found: Tree does not exist, or place is not used in the tree."
+                    },
+                    "406": {
+                        "$ref": "#/components/responses/406",
+                        "description": "Not acceptable"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/409",
+                        "description": "Conflict: The place already has different coordinates and overwrite is not set."
                     },
                     "429": {
                         "$ref": "#/components/responses/429",
@@ -2369,6 +2549,45 @@
                             "null"
                         ],
                         "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                    }
+                },
+                "type": "object",
+                "additionalProperties": false
+            },
+            "PlaceCoordinatesItem": {
+                "title": "PlaceCoordinatesItem",
+                "description": "The map coordinates of a place, which is used in a tree",
+                "properties": {
+                    "place": {
+                        "description": "The full name of the place, as used in the GEDCOM data (PLAC)",
+                        "type": "string",
+                        "example": "Westminster, London, England"
+                    },
+                    "latitude": {
+                        "description": "The latitude in decimal degrees, or null if the place has no coordinates",
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "format": "double",
+                        "example": 51.49747
+                    },
+                    "longitude": {
+                        "description": "The longitude in decimal degrees, or null if the place has no coordinates",
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "format": "double",
+                        "example": -0.13564
+                    },
+                    "trees": {
+                        "description": "The names of all trees using the place (limited to trees of which the API user is a member). The trees share the same coordinates.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "example": "mytree"
+                        }
                     }
                 },
                 "type": "object",
