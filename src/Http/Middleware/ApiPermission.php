@@ -53,7 +53,9 @@ use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ImportTree;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkChildToFamily;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\LinkSpouseToIndividual;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ListMediaFiles;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ListPlaceCoordinates;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\MergeTrees;
+use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ModifyPlaceCoordinates;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\ModifyRecord;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\RenumberXrefs;
 use Jefferson49\Webtrees\Module\WebtreesApi\Http\RequestHandlers\SearchGeneral;
@@ -84,6 +86,10 @@ class ApiPermission implements MiddlewareInterface
         WebtreesVersion::class
     ];
 
+    public const array API_READ_MEMBER_HANDLERS = [
+        ListPlaceCoordinates::class,
+    ];
+
     public const array API_WRITE_HANDLERS = [
         AddChildToFamily::class,
         AddChildToIndividual::class,
@@ -103,6 +109,10 @@ class ApiPermission implements MiddlewareInterface
 
     public const array API_WRITE_MEDIA_HANDLERS = [
         UploadMediaFile::class,
+    ];
+
+    public const array API_WRITE_COORDINATES_HANDLERS = [
+        ModifyPlaceCoordinates::class,
     ];
 
     public const array API_IMPORT_HANDLERS = [
@@ -144,9 +154,11 @@ class ApiPermission implements MiddlewareInterface
 
         $all_handlers = array_merge(
             self::API_READ_HANDLERS,
+            self::API_READ_MEMBER_HANDLERS,
             self::API_WRITE_HANDLERS,
             self::API_READ_MEDIA_HANDLERS,
             self::API_WRITE_MEDIA_HANDLERS,
+            self::API_WRITE_COORDINATES_HANDLERS,
             self::API_IMPORT_HANDLERS,
             self::API_EXPORT_HANDLERS,
             self::API_TREES_HANDLERS,
@@ -177,6 +189,10 @@ class ApiPermission implements MiddlewareInterface
 
             return $handler->handle($request);
         }
+        elseif (in_array($route_handler, self::API_READ_MEMBER_HANDLERS) && array_intersect($scopes, [ScopeRepository::SCOPE_API_READ_MEMBER])) {
+
+            return $handler->handle($request);
+        }
         elseif (in_array($route_handler, self::API_WRITE_HANDLERS) && array_intersect($scopes, [ScopeRepository::SCOPE_API_WRITE])) {
 
             return $handler->handle($request);
@@ -202,6 +218,10 @@ class ApiPermission implements MiddlewareInterface
             if ($has_read_member || $has_write_media) {
                 return $handler->handle($request);
             }
+        }
+        elseif (in_array($route_handler, self::API_WRITE_COORDINATES_HANDLERS) && array_intersect($scopes, [ScopeRepository::SCOPE_API_WRITE_COORDINATES])) {
+
+            return $handler->handle($request);
         }
         elseif (in_array($route_handler, self::API_IMPORT_HANDLERS) && array_intersect($scopes, [ScopeRepository::SCOPE_API_IMPORT])) {
 

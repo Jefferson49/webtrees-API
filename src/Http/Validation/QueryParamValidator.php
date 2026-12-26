@@ -235,6 +235,45 @@ class QueryParamValidator
     }
 
 	/**
+     * Validate place name
+     *
+     * @param string $place_name
+     *
+     * @return ResponseInterface
+     */
+    public static function validatePlaceName(string $place_name): ResponseInterface {
+
+        if (trim($place_name, ', ') === '') {
+            return api_response('Invalid place parameter.', StatusCodeInterface::STATUS_BAD_REQUEST);
+        }
+        elseif (strlen($place_name) > 1024) {
+            return api_response('Invalid place parameter; maximum number of characters exceeded.', StatusCodeInterface::STATUS_BAD_REQUEST);
+        }
+
+        return api_response('OK', StatusCodeInterface::STATUS_OK);
+    }
+
+	/**
+     * Validate coordinates
+     *
+     * @param string $latitude   Latitude in decimal degrees
+     * @param string $longitude  Longitude in decimal degrees
+     *
+     * @return ResponseInterface
+     */
+    public static function validateCoordinates(string $latitude, string $longitude): ResponseInterface {
+
+        if (!is_numeric($latitude) || abs((float) $latitude) > 90.0) {
+            return api_response('Invalid latitude parameter; expected decimal degrees between -90 and 90.', StatusCodeInterface::STATUS_BAD_REQUEST);
+        }
+        elseif (!is_numeric($longitude) || abs((float) $longitude) > 180.0) {
+            return api_response('Invalid longitude parameter; expected decimal degrees between -180 and 180.', StatusCodeInterface::STATUS_BAD_REQUEST);
+        }
+
+        return api_response('OK', StatusCodeInterface::STATUS_OK);
+    }
+
+	/**
      * Validate boolean
      *
      * @param string $value
