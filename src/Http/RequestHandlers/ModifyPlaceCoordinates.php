@@ -101,38 +101,35 @@ class ModifyPlaceCoordinates implements RequestHandlerInterface
             new OA\Parameter(
                 name: 'place',
                 in: 'query',
-                description: 'The full name of the place, as provided by GET/list-place-coordinates.',
+                description: 'The full name of the place (example: Westminster, London, England), as provided by GET/list-place-coordinates.',
                 required: true,
                 schema: new OA\Schema(
                     type: 'string',
                     maxLength: 1024,
-                    example: 'Westminster, London, England',
                 ),
             ),
             new OA\Parameter(
                 name: 'latitude',
                 in: 'query',
-                description: 'The latitude in decimal degrees. Will be rounded to 5 decimal places.',
+                description: 'The latitude in decimal degrees (example: 51.49747). Will be rounded to 5 decimal places.',
                 required: true,
                 schema: new OA\Schema(
                     type: 'number',
                     format: 'double',
                     minimum: -90,
                     maximum: 90,
-                    example: 51.49747,
                 ),
             ),
             new OA\Parameter(
                 name: 'longitude',
                 in: 'query',
-                description: 'The longitude in decimal degrees. Will be rounded to 5 decimal places.',
+                description: 'The longitude in decimal degrees (example: -0.13564). Will be rounded to 5 decimal places.',
                 required: true,
                 schema: new OA\Schema(
                     type: 'number',
                     format: 'double',
                     minimum: -180,
                     maximum: 180,
-                    example: -0.13564,
                 ),
             ),
             new OA\Parameter(

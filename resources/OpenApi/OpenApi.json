@@ -1768,38 +1768,35 @@
                     {
                         "name": "place",
                         "in": "query",
-                        "description": "The full name of the place, as provided by GET/list-place-coordinates.",
+                        "description": "The full name of the place (example: Westminster, London, England), as provided by GET/list-place-coordinates.",
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "maxLength": 1024,
-                            "example": "Westminster, London, England"
+                            "maxLength": 1024
                         }
                     },
                     {
                         "name": "latitude",
                         "in": "query",
-                        "description": "The latitude in decimal degrees. Will be rounded to 5 decimal places.",
+                        "description": "The latitude in decimal degrees (example: 51.49747). Will be rounded to 5 decimal places.",
                         "required": true,
                         "schema": {
                             "type": "number",
                             "format": "double",
                             "maximum": 90,
-                            "minimum": -90,
-                            "example": 51.49747
+                            "minimum": -90
                         }
                     },
                     {
                         "name": "longitude",
                         "in": "query",
-                        "description": "The longitude in decimal degrees. Will be rounded to 5 decimal places.",
+                        "description": "The longitude in decimal degrees (example: -0.13564). Will be rounded to 5 decimal places.",
                         "required": true,
                         "schema": {
                             "type": "number",
                             "format": "double",
                             "maximum": 180,
-                            "minimum": -180,
-                            "example": -0.13564
+                            "minimum": -180
                         }
                     },
                     {
